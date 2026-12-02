@@ -67,17 +67,17 @@ class AppBadge extends StatelessWidget {
     switch (variant) {
       case BadgeVariant.success:
         bg = AppColors.successBackground;
-        fg = const Color(0xFF065F46); // emerald-800
+        fg = AppColors.green;
         border = AppColors.successBorder;
         break;
       case BadgeVariant.warning:
         bg = AppColors.warningBackground;
-        fg = const Color(0xFF92400E); // amber-800
+        fg = const Color(0xFFB45309); // warm amber
         border = AppColors.warningBorder;
         break;
       case BadgeVariant.destructive:
         bg = AppColors.destructiveBackground;
-        fg = const Color(0xFF991B1B); // red-800
+        fg = AppColors.red;
         border = AppColors.destructiveBorder;
         break;
       case BadgeVariant.secondary:
@@ -91,17 +91,17 @@ class AppBadge extends StatelessWidget {
         border = AppColors.border;
         break;
       case BadgeVariant.defaultVariant:
-        bg = const Color(0xFFE8F1F8);
+        bg = AppColors.infoBackground;
         fg = AppColors.deepBlue;
-        border = const Color(0xFFB3D4EE);
+        border = AppColors.infoBorder;
         break;
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(999),
         border: Border.all(color: border, width: 1),
       ),
       child: Row(

@@ -87,17 +87,17 @@ class PageHeader extends StatelessWidget {
               child: Text(
                 title,
                 style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
                   color: AppColors.deepBlue,
-                  letterSpacing: -0.4,
+                  letterSpacing: -0.5,
                 ),
               ),
             ),
           ],
         ),
         if (subtitle != null) ...[
-          const SizedBox(height: 4),
+          const SizedBox(height: 5),
           Text(
             subtitle!,
             style: const TextStyle(
@@ -110,7 +110,7 @@ class PageHeader extends StatelessWidget {
     );
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: 20),
       child: isCompact
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,

@@ -60,71 +60,79 @@ class _VehicleEditScreenState extends ConsumerState<VehicleEditScreen> {
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          PageHeader(
-            title: 'Edit Vehicle ${widget.vehicleId}',
-            subtitle: 'Update fleet specifications and operational status.',
-            breadcrumbs: [
-              BreadcrumbItem(
-                label: 'Vehicles',
-                onTap: () => context.go(AppRoutes.vehicles),
-              ),
-              BreadcrumbItem(label: 'Edit ${widget.vehicleId}'),
-            ],
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back_rounded),
-              tooltip: 'Back to vehicles',
-              onPressed: () => context.go(AppRoutes.vehicles),
-            ),
-          ),
-
-          // Loading skeleton state (also covers initial frame before loadVehicle starts or stale ID)
-          if (formState.isLoading ||
-              (formState.vehicle == null && formState.errorMessage == null) ||
-              (formState.vehicle != null && formState.vehicle!.id != widget.vehicleId))
-            Skeletonizer(
-              enabled: true,
-              child: VehicleForm(
-                initialVehicle: VehicleEntity(
-                  id: widget.vehicleId,
-                  vehicleNumber: 'DHA-METRO-GA-11-1001',
-                  vehicleType: VehicleType.CAR.name,
-                  brand: 'Toyota',
-                  model: 'Corolla Altis',
-                  manufacturingYear: 2022,
-                  color: 'Silver',
-                  fuelType: FuelType.OCTANE.name,
-                  seatingCapacity: 5,
-                  driverName: 'Rahim Uddin',
-                  driverPhone: '+8801711000001',
-                  status: VehicleStatus.AVAILABLE.name,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 980),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              PageHeader(
+                title: 'Edit Vehicle #${widget.vehicleId}',
+                subtitle: 'Update fleet specifications and operational status.',
+                breadcrumbs: [
+                  BreadcrumbItem(
+                    label: 'Vehicles',
+                    onTap: () => context.go(AppRoutes.vehicles),
+                  ),
+                  BreadcrumbItem(label: 'Edit #${widget.vehicleId}'),
+                ],
+                leading: IconButton(
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  tooltip: 'Back to vehicles',
+                  onPressed: () => context.go(AppRoutes.vehicles),
                 ),
-                onSubmit: (_) {},
-                onCancel: () => context.go(AppRoutes.vehicles),
               ),
-            )
-          // Error loading vehicle
-          else if (formState.errorMessage != null && formState.vehicle == null)
-            ErrorStateView(
-              title: 'Failed to load vehicle details',
-              message: formState.errorMessage!,
-              onRetry: () => ref
-                  .read(vehicleFormNotifierProvider.notifier)
-                  .loadVehicle(widget.vehicleId),
-            )
-          // Prepopulated form for edit
-          else
-            VehicleForm(
-              initialVehicle: formState.vehicle,
-              isSaving: formState.isSaving,
-              errorMessage: formState.errorMessage,
-              vehicleNumberError: formState.vehicleNumberError,
-              onSubmit: _handleSubmit,
-              onCancel: () => context.go(AppRoutes.vehicles),
-            ),
-        ],
+
+              // Loading skeleton state (also covers initial frame before loadVehicle starts or stale ID)
+              if (formState.isLoading ||
+                  (formState.vehicle == null &&
+                      formState.errorMessage == null) ||
+                  (formState.vehicle != null &&
+                      formState.vehicle!.id != widget.vehicleId))
+                Skeletonizer(
+                  enabled: true,
+                  child: VehicleForm(
+                    initialVehicle: VehicleEntity(
+                      id: widget.vehicleId,
+                      vehicleNumber: 'DHA-METRO-GA-11-1001',
+                      vehicleType: VehicleType.CAR.name,
+                      brand: 'Toyota',
+                      model: 'Corolla Altis',
+                      manufacturingYear: 2022,
+                      color: 'Silver',
+                      fuelType: FuelType.OCTANE.name,
+                      seatingCapacity: 5,
+                      driverName: 'Rahim Uddin',
+                      driverPhone: '+8801711000001',
+                      status: VehicleStatus.AVAILABLE.name,
+                    ),
+                    onSubmit: (_) {},
+                    onCancel: () => context.go(AppRoutes.vehicles),
+                  ),
+                )
+              // Error loading vehicle
+              else if (formState.errorMessage != null &&
+                  formState.vehicle == null)
+                ErrorStateView(
+                  title: 'Failed to load vehicle details',
+                  message: formState.errorMessage!,
+                  onRetry: () => ref
+                      .read(vehicleFormNotifierProvider.notifier)
+                      .loadVehicle(widget.vehicleId),
+                )
+              // Prepopulated form for edit
+              else
+                VehicleForm(
+                  initialVehicle: formState.vehicle,
+                  isSaving: formState.isSaving,
+                  errorMessage: formState.errorMessage,
+                  vehicleNumberError: formState.vehicleNumberError,
+                  onSubmit: _handleSubmit,
+                  onCancel: () => context.go(AppRoutes.vehicles),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

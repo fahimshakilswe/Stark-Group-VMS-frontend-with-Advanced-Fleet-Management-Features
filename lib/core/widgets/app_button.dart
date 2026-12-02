@@ -40,34 +40,44 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDisabled = onPressed == null && !isLoading;
+
     Color bg;
     Color fg;
     Color border;
 
     switch (variant) {
       case AppButtonVariant.primary:
-        bg = AppColors.primary;
-        fg = AppColors.primaryForeground;
-        border = AppColors.primary;
+        bg = isDisabled
+            ? AppColors.corporateBlue.withValues(alpha: 0.45)
+            : AppColors.corporateBlue;
+        fg = Colors.white;
+        border = isDisabled
+            ? AppColors.corporateBlue.withValues(alpha: 0.45)
+            : AppColors.corporateBlue;
         break;
       case AppButtonVariant.secondary:
         bg = AppColors.surfaceSecondary;
-        fg = AppColors.textPrimary;
+        fg = isDisabled ? AppColors.textMuted : AppColors.charcoal;
         border = AppColors.border;
         break;
       case AppButtonVariant.destructive:
-        bg = AppColors.destructive;
+        bg = isDisabled
+            ? AppColors.red.withValues(alpha: 0.45)
+            : AppColors.red;
         fg = Colors.white;
-        border = AppColors.destructive;
+        border = isDisabled
+            ? AppColors.red.withValues(alpha: 0.45)
+            : AppColors.red;
         break;
       case AppButtonVariant.outline:
-        bg = Colors.transparent;
-        fg = AppColors.textPrimary;
-        border = AppColors.border;
+        bg = isDisabled ? AppColors.softGray : AppColors.white;
+        fg = isDisabled ? AppColors.textMuted : AppColors.charcoal;
+        border = isDisabled ? AppColors.borderSubtle : AppColors.border;
         break;
       case AppButtonVariant.ghost:
         bg = Colors.transparent;
-        fg = AppColors.textPrimary;
+        fg = isDisabled ? AppColors.textMuted : AppColors.charcoal;
         border = Colors.transparent;
         break;
     }
@@ -79,14 +89,14 @@ class AppButton extends StatelessWidget {
 
     switch (size) {
       case AppButtonSize.sm:
-        padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 6);
-        fontSize = 12;
+        padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 6);
+        fontSize = 12.5;
         iconSize = 14;
-        height = 32;
+        height = 34;
         break;
       case AppButtonSize.lg:
         padding = const EdgeInsets.symmetric(horizontal: 22, vertical: 12);
-        fontSize = 15;
+        fontSize = 14.5;
         iconSize = 18;
         height = 46;
         break;
@@ -94,7 +104,7 @@ class AppButton extends StatelessWidget {
         padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 9);
         fontSize = 13.5;
         iconSize = 16;
-        height = 38;
+        height = 40;
         break;
     }
 
@@ -114,7 +124,7 @@ class AppButton extends StatelessWidget {
           const SizedBox(width: 8),
         ] else if (icon != null) ...[
           Icon(icon, size: iconSize, color: fg),
-          const SizedBox(width: 8),
+          const SizedBox(width: 7),
         ],
         Text(
           label,
@@ -126,7 +136,7 @@ class AppButton extends StatelessWidget {
           ),
         ),
         if (trailingIcon != null && !isLoading) ...[
-          const SizedBox(width: 8),
+          const SizedBox(width: 7),
           Icon(trailingIcon, size: iconSize, color: fg),
         ],
       ],
@@ -138,14 +148,16 @@ class AppButton extends StatelessWidget {
       child: Material(
         color: bg,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(8),
           side: BorderSide(color: border, width: 1),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(6),
-          onTap: isLoading ? null : onPressed,
-          hoverColor: fg.withValues(alpha: 0.08),
-          splashColor: fg.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(8),
+          onTap: (isLoading || isDisabled) ? null : onPressed,
+          hoverColor: variant == AppButtonVariant.primary
+              ? AppColors.deepBlue.withValues(alpha: 0.14)
+              : fg.withValues(alpha: 0.06),
+          splashColor: fg.withValues(alpha: 0.1),
           child: Padding(
             padding: padding,
             child: buttonContent,

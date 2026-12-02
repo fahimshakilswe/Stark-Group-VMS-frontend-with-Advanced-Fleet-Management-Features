@@ -50,33 +50,39 @@ class _VehicleAddScreenState extends ConsumerState<VehicleAddScreen> {
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          PageHeader(
-            title: 'Register Vehicle',
-            subtitle: 'Add a new vehicle record to the enterprise fleet inventory.',
-            breadcrumbs: [
-              BreadcrumbItem(
-                label: 'Vehicles',
-                onTap: () => context.go(AppRoutes.vehicles),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 980),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              PageHeader(
+                title: 'Register Vehicle',
+                subtitle:
+                    'Add a new vehicle record to the enterprise fleet inventory.',
+                breadcrumbs: [
+                  BreadcrumbItem(
+                    label: 'Vehicles',
+                    onTap: () => context.go(AppRoutes.vehicles),
+                  ),
+                  const BreadcrumbItem(label: 'Register Vehicle'),
+                ],
+                leading: IconButton(
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  tooltip: 'Back to vehicles',
+                  onPressed: () => context.go(AppRoutes.vehicles),
+                ),
               ),
-              const BreadcrumbItem(label: 'Register Vehicle'),
+              VehicleForm(
+                isSaving: formState.isSaving,
+                errorMessage: formState.errorMessage,
+                vehicleNumberError: formState.vehicleNumberError,
+                onSubmit: _handleSubmit,
+                onCancel: () => context.go(AppRoutes.vehicles),
+              ),
             ],
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back_rounded),
-              tooltip: 'Back to vehicles',
-              onPressed: () => context.go(AppRoutes.vehicles),
-            ),
           ),
-          VehicleForm(
-            isSaving: formState.isSaving,
-            errorMessage: formState.errorMessage,
-            vehicleNumberError: formState.vehicleNumberError,
-            onSubmit: _handleSubmit,
-            onCancel: () => context.go(AppRoutes.vehicles),
-          ),
-        ],
+        ),
       ),
     );
   }

@@ -69,43 +69,63 @@ class AuthLayout extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
 
-                // Card Container
+                // Card Container with top Deep Blue accent strip
                 Container(
-                  padding: const EdgeInsets.all(32),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: AppColors.white,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppColors.border, width: 1),
-                    boxShadow: const [
+                    boxShadow: [
                       BoxShadow(
-                        color: Color(0x0A000000),
-                        blurRadius: 16,
-                        offset: Offset(0, 4),
+                        color: AppColors.deepBlue.withValues(alpha: 0.07),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
                       ),
                     ],
                   ),
+                  clipBehavior: Clip.antiAlias,
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
-                          letterSpacing: -0.3,
+                      Container(
+                        height: 4,
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              AppColors.deepBlue,
+                              AppColors.corporateBlue,
+                            ],
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        subtitle,
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          color: AppColors.textSecondary,
+                      Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              style: const TextStyle(
+                                fontSize: 21,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.deepBlue,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              subtitle,
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            child,
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 24),
-                      child,
                     ],
                   ),
                 ),
@@ -113,7 +133,7 @@ class AuthLayout extends StatelessWidget {
 
                 // Footer
                 const Text(
-                  'Stark Vehicle Management System • Enterprise Fleet Portal',
+                  'Stark Group VMS • Enterprise Fleet Portal',
                   style: TextStyle(
                     fontSize: 12,
                     color: AppColors.textMuted,

@@ -239,6 +239,19 @@ class VehicleListNotifier extends Notifier<VehicleListState> {
     loadPage(0);
   }
 
+  /// Toggles sorting on the given backend column and resets to page 0.
+  void setSort(String field) {
+    final nextDir = (state.sortBy == field && state.sortDir == 'asc')
+        ? 'desc'
+        : 'asc';
+    state = state.copyWith(
+      sortBy: field,
+      sortDir: nextDir,
+      currentPage: 0,
+    );
+    loadPage(0);
+  }
+
   Future<void> refresh() => loadPage(state.currentPage);
 
   Future<void> onVehicleAdded() => loadPage(0);

@@ -62,49 +62,85 @@ class VehicleListScreen extends ConsumerWidget {
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Screen Header
-          PageHeader(
-            title: 'Vehicle Fleet',
-            subtitle:
-                'Overview of all registered company vehicles, technical specifications, and operational assignments.',
-            breadcrumbs: const [
-              BreadcrumbItem(label: 'Stark Group VMS'),
-              BreadcrumbItem(label: 'Vehicle Fleet'),
-            ],
-            actions: [
-              AppButton(
-                label: 'Add Vehicle',
-                icon: Icons.add_rounded,
-                onPressed: () => context.go(AppRoutes.addVehicle),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1440),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Screen Header
+              PageHeader(
+                title: 'Vehicle Fleet',
+                subtitle:
+                    'Overview of all registered company vehicles, technical specifications, and operational assignments.',
+                breadcrumbs: const [
+                  BreadcrumbItem(label: 'Stark Group VMS'),
+                  BreadcrumbItem(label: 'Vehicle Fleet'),
+                ],
+                actions: [
+                  if (listState.hasLoadedOnce)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.white,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.directions_car_outlined,
+                            size: 15,
+                            color: AppColors.deepBlue,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '${listState.totalElements} ${listState.totalElements == 1 ? 'vehicle' : 'vehicles'}',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.deepBlue,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  AppButton(
+                    label: 'Add Vehicle',
+                    icon: Icons.add_rounded,
+                    onPressed: () => context.go(AppRoutes.addVehicle),
+                  ),
+                ],
               ),
+
+              const SizedBox(height: 12),
+
+              // Search and Filters Bar
+              VehicleFilterBar(
+                searchQuery: listState.searchQuery,
+                selectedStatus: listState.statusFilter,
+                selectedVehicleType: listState.vehicleTypeFilter,
+                selectedFuelType: listState.fuelTypeFilter,
+                onSearchChanged: listNotifier.onSearchChanged,
+                onClearSearch: listNotifier.clearSearch,
+                onStatusChanged: listNotifier.setStatusFilter,
+                onVehicleTypeChanged: listNotifier.setVehicleTypeFilter,
+                onFuelTypeChanged: listNotifier.setFuelTypeFilter,
+                onRefresh: listNotifier.refresh,
+                onClearFilters: listNotifier.resetFilters,
+              ),
+
+              const SizedBox(height: 20),
+
+              // Main Content Area
+              _buildContent(context, ref, listState, listNotifier, isDesktop),
             ],
           ),
-
-          const SizedBox(height: 12),
-
-          // Search and Filters Bar
-          VehicleFilterBar(
-            searchQuery: listState.searchQuery,
-            selectedStatus: listState.statusFilter,
-            selectedVehicleType: listState.vehicleTypeFilter,
-            selectedFuelType: listState.fuelTypeFilter,
-            onSearchChanged: listNotifier.onSearchChanged,
-            onClearSearch: listNotifier.clearSearch,
-            onStatusChanged: listNotifier.setStatusFilter,
-            onVehicleTypeChanged: listNotifier.setVehicleTypeFilter,
-            onFuelTypeChanged: listNotifier.setFuelTypeFilter,
-            onRefresh: listNotifier.refresh,
-            onClearFilters: listNotifier.resetFilters,
-          ),
-
-          const SizedBox(height: 20),
-
-          // Main Content Area
-          _buildContent(context, ref, listState, listNotifier, isDesktop),
-        ],
+        ),
       ),
     );
   }
@@ -205,6 +241,9 @@ class VehicleListScreen extends ConsumerWidget {
           child: isDesktop
               ? VehicleTable(
                   vehicles: state.vehicles,
+                  sortBy: state.sortBy,
+                  sortDir: state.sortDir,
+                  onSort: notifier.setSort,
                   onEdit: (v) => _navigateToEdit(context, v),
                   onDelete: (v) => _handleDelete(context, ref, v),
                 )
