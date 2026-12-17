@@ -14,10 +14,7 @@ import 'package:stark_vms_frontend/features/vehicles/presentation/widgets/vehicl
 class VehicleEditScreen extends ConsumerStatefulWidget {
   final int vehicleId;
 
-  const VehicleEditScreen({
-    super.key,
-    required this.vehicleId,
-  });
+  const VehicleEditScreen({super.key, required this.vehicleId});
 
   @override
   ConsumerState<VehicleEditScreen> createState() => _VehicleEditScreenState();
@@ -28,12 +25,16 @@ class _VehicleEditScreenState extends ConsumerState<VehicleEditScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(vehicleFormNotifierProvider.notifier).loadVehicle(widget.vehicleId);
+      ref
+          .read(vehicleFormNotifierProvider.notifier)
+          .loadVehicle(widget.vehicleId);
     });
   }
 
   Future<void> _handleSubmit(VehicleFormData data) async {
-    final success = await ref.read(vehicleFormNotifierProvider.notifier).updateVehicle(
+    final success = await ref
+        .read(vehicleFormNotifierProvider.notifier)
+        .updateVehicle(
           id: widget.vehicleId,
           vehicleNumber: data.vehicleNumber,
           vehicleType: data.vehicleType,
@@ -67,14 +68,14 @@ class _VehicleEditScreenState extends ConsumerState<VehicleEditScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               PageHeader(
-                title: 'Edit Vehicle #${widget.vehicleId}',
+                title: 'Edit Vehicle ${widget.vehicleId}',
                 subtitle: 'Update fleet specifications and operational status.',
                 breadcrumbs: [
                   BreadcrumbItem(
                     label: 'Vehicles',
                     onTap: () => context.go(AppRoutes.vehicles),
                   ),
-                  BreadcrumbItem(label: 'Edit #${widget.vehicleId}'),
+                  BreadcrumbItem(label: 'Edit ${widget.vehicleId}'),
                 ],
                 leading: IconButton(
                   icon: const Icon(Icons.arrow_back_rounded),
