@@ -162,14 +162,48 @@ flutter run -d chrome
 flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8080/api/v1
 ```
 
-### Production Build
+### Production Build (Render Backend)
 ```bash
-flutter build web --dart-define=API_BASE_URL=https://api.starkvms.com/api/v1
+flutter build web --release --dart-define=API_BASE_URL=https://stark-vms-backend-jcpz.onrender.com/api/v1
 ```
 
 ---
 
-## 8. Verification & Testing
+## 8. Netlify Deployment Guide
+
+This project includes `netlify.toml` and `web/_redirects` for SPA routing and optimal caching.
+
+### Option A — Connect Git Repository in Netlify UI (Recommended)
+1. Log in to [Netlify](https://app.netlify.com/) and click **Add new site → Import an existing project**.
+2. Connect your GitHub/GitLab repository containing `stark_vms_frontend`.
+3. Configure **Site settings → Build & deploy → Build settings**:
+   - **Base directory:** *(leave empty if repo root is `stark_vms_frontend`, or set `stark_vms_frontend` if mono-repo)*
+   - **Build command:**
+     ```bash
+     flutter pub get && flutter build web --release --dart-define=API_BASE_URL=https://stark-vms-backend-jcpz.onrender.com/api/v1
+     ```
+   - **Publish directory:** `build/web`
+4. Click **Deploy site**.
+   > If Netlify's default build image does not include Flutter, set the environment variable `FLUTTER_VERSION=3.47.9` or use **Option B** to build locally/Custom build image.
+
+### Option B — Build Locally and Drag & Drop / Netlify CLI
+```bash
+# 1. Build production bundle targeting the Render backend
+flutter build web --release --dart-define=API_BASE_URL=https://stark-vms-backend-jcpz.onrender.com/api/v1
+
+# 2. Deploy build/web using Netlify CLI (optional)
+npx netlify-cli deploy --prod --dir=build/web
+```
+Or drag and drop the `build/web` folder directly into Netlify's **Manual deploy** dropzone.
+
+### Backend CORS & Free-Tier Notes (Render)
+- Verified Render backend CORS (`application.cors.allowed-origins=*`) allows browser requests from any Netlify subdomain with `Access-Control-Allow-Credentials: true`.
+- Render free web services spin down after inactivity and take ~30–50 seconds to wake up on the first request; frontend timeouts are set to 60s to accommodate cold starts.
+- If you later restrict CORS on Render, set the environment variable `CORS_ALLOWED_ORIGINS=https://your-site-name.netlify.app` on Render.
+
+---
+
+## 9. Verification & Testing
 
 Execute static analysis and automated test suites:
 

@@ -9,11 +9,11 @@ class EnvConfig {
     defaultValue: 'http://localhost:8080/api/v1',
   );
 
-  /// Default connect timeout in milliseconds (15 seconds).
-  static const int connectTimeoutMs = 15000;
+  /// Default connect timeout in milliseconds (60 seconds to accommodate Render cold starts).
+  static const int connectTimeoutMs = 60000;
 
-  /// Default receive timeout in milliseconds (15 seconds).
-  static const int receiveTimeoutMs = 15000;
+  /// Default receive timeout in milliseconds (60 seconds to accommodate Render cold starts).
+  static const int receiveTimeoutMs = 60000;
 
   /// Default page size for pagination.
   static const int defaultPageSize = 10;
