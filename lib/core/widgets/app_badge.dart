@@ -58,6 +58,62 @@ class AppBadge extends StatelessWidget {
     );
   }
 
+  /// Factory helper for backend-authoritative document expiry statuses.
+  factory AppBadge.fromExpiryStatus(String status) {
+    switch (status.trim().toUpperCase()) {
+      case 'VALID':
+        return const AppBadge(
+          label: 'Valid',
+          variant: BadgeVariant.success,
+          showDot: true,
+        );
+      case 'EXPIRING_SOON':
+        return const AppBadge(
+          label: 'Expiring Soon',
+          variant: BadgeVariant.warning,
+          showDot: true,
+        );
+      case 'EXPIRED':
+        return const AppBadge(
+          label: 'Expired',
+          variant: BadgeVariant.destructive,
+          showDot: true,
+        );
+      case 'NO_EXPIRY_DATE':
+      default:
+        return const AppBadge(
+          label: 'No Expiry Date',
+          variant: BadgeVariant.secondary,
+          showDot: true,
+        );
+    }
+  }
+
+  /// Factory helper for driver statuses (`ACTIVE`, `INACTIVE`, `SUSPENDED`).
+  factory AppBadge.fromDriverStatus(String status) {
+    switch (status.trim().toUpperCase()) {
+      case 'ACTIVE':
+        return const AppBadge(
+          label: 'Active',
+          variant: BadgeVariant.success,
+          showDot: true,
+        );
+      case 'SUSPENDED':
+        return const AppBadge(
+          label: 'Suspended',
+          variant: BadgeVariant.destructive,
+          showDot: true,
+        );
+      case 'INACTIVE':
+      default:
+        return const AppBadge(
+          label: 'Inactive',
+          variant: BadgeVariant.secondary,
+          showDot: true,
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     Color bg;

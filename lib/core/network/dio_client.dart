@@ -78,6 +78,13 @@ Dio createDioClient(
 AppException handleDioError(DioException error) {
   final response = error.response;
   if (response == null) {
+    if (error.type == DioExceptionType.connectionTimeout ||
+        error.type == DioExceptionType.sendTimeout ||
+        error.type == DioExceptionType.receiveTimeout) {
+      return const NetworkException(
+        message: 'The request timed out. Please check your connection and try again.',
+      );
+    }
     return const NetworkException(
       message: 'Unable to connect to the server. Please check your connection and try again.',
     );

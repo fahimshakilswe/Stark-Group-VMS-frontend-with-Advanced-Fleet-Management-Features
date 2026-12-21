@@ -4,6 +4,7 @@ import 'package:stark_vms_frontend/features/vehicles/data/datasources/vehicle_ap
 import 'package:stark_vms_frontend/features/vehicles/data/models/vehicle_model.dart';
 import 'package:stark_vms_frontend/features/vehicles/data/models/vehicle_page_response_model.dart';
 import 'package:stark_vms_frontend/features/vehicles/data/models/vehicle_request_model.dart';
+import 'package:stark_vms_frontend/features/vehicles/data/models/vehicle_status_update_request.dart';
 
 abstract class VehicleRemoteDataSource {
   Future<VehiclePageResponseModel> getVehicles({
@@ -17,12 +18,17 @@ abstract class VehicleRemoteDataSource {
     String? model,
     String? fuelType,
     String? status,
+    String? color,
+    String? driverPhone,
+    int? minYear,
+    int? maxYear,
   });
 
   Future<VehicleModel> getVehicleById(int id);
   Future<VehicleModel> createVehicle(VehicleRequestModel request);
   Future<VehicleModel> updateVehicle(int id, VehicleRequestModel request);
   Future<void> deleteVehicle(int id);
+  Future<VehicleModel> updateVehicleStatus(int id, String status);
 }
 
 class VehicleRemoteDataSourceImpl implements VehicleRemoteDataSource {
@@ -34,23 +40,6 @@ class VehicleRemoteDataSourceImpl implements VehicleRemoteDataSource {
     if (value == null) return null;
     final trimmed = value.trim();
     return trimmed.isEmpty ? null : trimmed;
-  }
-
-  /// Compatibility mapping for older Spring Boot query parameter enum binding
-  /// when `@RequestParam VehicleStatus status` expects PascalCase/legacy names.
-  String? _legacyStatusAlias(String status) {
-    switch (status.trim().toUpperCase()) {
-      case 'AVAILABLE':
-        return 'Available';
-      case 'ACTIVE':
-        return 'Active';
-      case 'INACTIVE':
-        return 'Inactive';
-      case 'MAINTENANCE':
-        return 'Maintence';
-      default:
-        return null;
-    }
   }
 
   @override
@@ -65,26 +54,27 @@ class VehicleRemoteDataSourceImpl implements VehicleRemoteDataSource {
     String? model,
     String? fuelType,
     String? status,
+    String? color,
+    String? driverPhone,
+    int? minYear,
+    int? maxYear,
   }) async {
-    final cleanSearch = _cleanParam(search);
-    final cleanType = _cleanParam(vehicleType);
-    final cleanBrand = _cleanParam(brand);
-    final cleanModel = _cleanParam(model);
-    final cleanFuel = _cleanParam(fuelType);
-    final cleanStatus = _cleanParam(status);
-
     try {
       final response = await _apiService.getVehicles(
         page: page,
         size: size,
         sortBy: sortBy,
         sortDir: sortDir,
-        search: cleanSearch,
-        vehicleType: cleanType,
-        brand: cleanBrand,
-        model: cleanModel,
-        fuelType: cleanFuel,
-        status: cleanStatus,
+        search: _cleanParam(search),
+        vehicleType: _cleanParam(vehicleType),
+        brand: _cleanParam(brand),
+        model: _cleanParam(model),
+        fuelType: _cleanParam(fuelType),
+        status: _cleanParam(status),
+        color: _cleanParam(color),
+        driverPhone: _cleanParam(driverPhone),
+        minYear: minYear,
+        maxYear: maxYear,
       );
 
       if (response.data == null) {
@@ -92,30 +82,6 @@ class VehicleRemoteDataSourceImpl implements VehicleRemoteDataSource {
       }
       return response.data!;
     } on DioException catch (e) {
-      if (e.response?.statusCode == 400 && cleanStatus != null) {
-        final alias = _legacyStatusAlias(cleanStatus);
-        if (alias != null && alias != cleanStatus) {
-          try {
-            final retryResponse = await _apiService.getVehicles(
-              page: page,
-              size: size,
-              sortBy: sortBy,
-              sortDir: sortDir,
-              search: cleanSearch,
-              vehicleType: cleanType,
-              brand: cleanBrand,
-              model: cleanModel,
-              fuelType: cleanFuel,
-              status: alias,
-            );
-            if (retryResponse.data != null) {
-              return retryResponse.data!;
-            }
-          } on DioException catch (retryError) {
-            throw handleDioError(retryError);
-          }
-        }
-      }
       throw handleDioError(e);
     }
   }
@@ -163,6 +129,22 @@ class VehicleRemoteDataSourceImpl implements VehicleRemoteDataSource {
   Future<void> deleteVehicle(int id) async {
     try {
       await _apiService.deleteVehicle(id);
+    } on DioException catch (e) {
+      throw handleDioError(e);
+    }
+  }
+
+  @override
+  Future<VehicleModel> updateVehicleStatus(int id, String status) async {
+    try {
+      final response = await _apiService.updateVehicleStatus(
+        id,
+        VehicleStatusUpdateRequest(status: status),
+      );
+      if (response.data == null) {
+        throw Exception(response.message ?? 'Failed to update vehicle status');
+      }
+      return response.data!;
     } on DioException catch (e) {
       throw handleDioError(e);
     }

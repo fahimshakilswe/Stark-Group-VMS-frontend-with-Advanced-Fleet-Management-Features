@@ -7,7 +7,15 @@ import 'package:stark_vms_frontend/core/widgets/app_shell/app_shell.dart';
 import 'package:stark_vms_frontend/features/auth/presentation/screens/login_screen.dart';
 import 'package:stark_vms_frontend/features/auth/presentation/screens/register_screen.dart';
 import 'package:stark_vms_frontend/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:stark_vms_frontend/features/documents/presentation/screens/document_expiry_screen.dart';
+import 'package:stark_vms_frontend/features/drivers/presentation/screens/driver_add_screen.dart';
+import 'package:stark_vms_frontend/features/drivers/presentation/screens/driver_detail_screen.dart';
+import 'package:stark_vms_frontend/features/drivers/presentation/screens/driver_edit_screen.dart';
+import 'package:stark_vms_frontend/features/drivers/presentation/screens/driver_list_screen.dart';
+import 'package:stark_vms_frontend/features/maintenance/presentation/screens/maintenance_record_create_screen.dart';
+import 'package:stark_vms_frontend/features/maintenance/presentation/screens/maintenance_record_edit_screen.dart';
 import 'package:stark_vms_frontend/features/vehicles/presentation/screens/vehicle_add_screen.dart';
+import 'package:stark_vms_frontend/features/vehicles/presentation/screens/vehicle_detail_screen.dart';
 import 'package:stark_vms_frontend/features/vehicles/presentation/screens/vehicle_edit_screen.dart';
 import 'package:stark_vms_frontend/features/vehicles/presentation/screens/vehicle_list_screen.dart';
 
@@ -53,6 +61,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const DashboardScreen(),
           ),
           GoRoute(
+            path: AppRoutes.documentExpiry,
+            builder: (context, state) => const DocumentExpiryScreen(),
+          ),
+          GoRoute(
             path: AppRoutes.vehicles,
             builder: (context, state) => const VehicleListScreen(),
             routes: [
@@ -63,9 +75,63 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'edit/:id',
                 builder: (context, state) {
-                  final idStr = state.pathParameters['id'] ?? '0';
-                  final id = int.tryParse(idStr) ?? 0;
+                  final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
                   return VehicleEditScreen(vehicleId: id);
+                },
+              ),
+              GoRoute(
+                path: ':id',
+                builder: (context, state) {
+                  final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
+                  return VehicleDetailScreen(vehicleId: id);
+                },
+                routes: [
+                  GoRoute(
+                    path: 'maintenance/add',
+                    builder: (context, state) {
+                      final id =
+                          int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
+                      return MaintenanceRecordCreateScreen(vehicleId: id);
+                    },
+                  ),
+                  GoRoute(
+                    path: 'maintenance/edit/:maintenanceId',
+                    builder: (context, state) {
+                      final id =
+                          int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
+                      final maintenanceId = int.tryParse(
+                              state.pathParameters['maintenanceId'] ?? '') ??
+                          0;
+                      return MaintenanceRecordEditScreen(
+                        vehicleId: id,
+                        maintenanceId: maintenanceId,
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
+          GoRoute(
+            path: AppRoutes.drivers,
+            builder: (context, state) => const DriverListScreen(),
+            routes: [
+              GoRoute(
+                path: 'add',
+                builder: (context, state) => const DriverAddScreen(),
+              ),
+              GoRoute(
+                path: 'edit/:id',
+                builder: (context, state) {
+                  final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
+                  return DriverEditScreen(driverId: id);
+                },
+              ),
+              GoRoute(
+                path: ':id',
+                builder: (context, state) {
+                  final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
+                  return DriverDetailScreen(driverId: id);
                 },
               ),
             ],

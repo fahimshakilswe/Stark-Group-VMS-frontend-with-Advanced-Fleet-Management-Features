@@ -21,6 +21,10 @@ import 'package:stark_vms_frontend/features/vehicles/presentation/widgets/vehicl
 class VehicleListScreen extends ConsumerWidget {
   const VehicleListScreen({super.key});
 
+  void _navigateToDetail(BuildContext context, VehicleEntity vehicle) {
+    context.go(AppRoutes.vehicleDetailPath(vehicle.id));
+  }
+
   void _navigateToEdit(BuildContext context, VehicleEntity vehicle) {
     context.go(AppRoutes.editVehiclePath(vehicle.id));
   }
@@ -125,11 +129,24 @@ class VehicleListScreen extends ConsumerWidget {
                 selectedStatus: listState.statusFilter,
                 selectedVehicleType: listState.vehicleTypeFilter,
                 selectedFuelType: listState.fuelTypeFilter,
+                selectedBrand: listState.brandFilter,
+                selectedModel: listState.modelFilter,
+                selectedColor: listState.colorFilter,
+                minYear: listState.minYearFilter,
+                maxYear: listState.maxYearFilter,
+                sortBy: listState.sortBy,
+                sortDir: listState.sortDir,
                 onSearchChanged: listNotifier.onSearchChanged,
                 onClearSearch: listNotifier.clearSearch,
                 onStatusChanged: listNotifier.setStatusFilter,
                 onVehicleTypeChanged: listNotifier.setVehicleTypeFilter,
                 onFuelTypeChanged: listNotifier.setFuelTypeFilter,
+                onBrandChanged: listNotifier.setBrandFilter,
+                onModelChanged: listNotifier.setModelFilter,
+                onColorChanged: listNotifier.setColorFilter,
+                onYearRangeChanged: listNotifier.setYearRangeFilter,
+                onSortChanged: (sortBy, sortDir) =>
+                    listNotifier.setSortExplicit(sortBy, sortDir),
                 onRefresh: listNotifier.refresh,
                 onClearFilters: listNotifier.resetFilters,
               ),
@@ -244,6 +261,7 @@ class VehicleListScreen extends ConsumerWidget {
                   sortBy: state.sortBy,
                   sortDir: state.sortDir,
                   onSort: notifier.setSort,
+                  onView: (v) => _navigateToDetail(context, v),
                   onEdit: (v) => _navigateToEdit(context, v),
                   onDelete: (v) => _handleDelete(context, ref, v),
                 )
@@ -252,6 +270,7 @@ class VehicleListScreen extends ConsumerWidget {
                       .map(
                         (v) => VehicleMobileCard(
                           vehicle: v,
+                          onView: () => _navigateToDetail(context, v),
                           onEdit: () => _navigateToEdit(context, v),
                           onDelete: () => _handleDelete(context, ref, v),
                         ),
@@ -274,6 +293,9 @@ class VehicleListScreen extends ConsumerWidget {
           isLoading: state.isPageLoading,
           onPrevious: notifier.previousPage,
           onNext: notifier.nextPage,
+          pageSize: state.pageSize,
+          pageSizeOptions: VehicleListState.pageSizeOptions,
+          onPageSizeChanged: notifier.setPageSize,
         ),
       ],
     );

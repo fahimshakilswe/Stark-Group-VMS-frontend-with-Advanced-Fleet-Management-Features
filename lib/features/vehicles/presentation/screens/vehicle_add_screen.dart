@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:stark_vms_frontend/core/router/route_names.dart';
 import 'package:stark_vms_frontend/core/utils/toast_utils.dart';
 import 'package:stark_vms_frontend/core/widgets/page_header.dart';
+import 'package:stark_vms_frontend/features/documents/presentation/providers/registration_documents_provider.dart';
+import 'package:stark_vms_frontend/features/documents/presentation/widgets/registration_documents_section.dart';
 import 'package:stark_vms_frontend/features/vehicles/presentation/providers/vehicle_providers.dart';
 import 'package:stark_vms_frontend/features/vehicles/presentation/widgets/vehicle_form.dart';
 
@@ -19,12 +21,22 @@ class _VehicleAddScreenState extends ConsumerState<VehicleAddScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       ref.read(vehicleFormNotifierProvider.notifier).reset();
+      ref.read(registrationDocumentsProvider.notifier).clear();
     });
   }
 
   Future<void> _handleSubmit(VehicleFormData data) async {
-    final success = await ref.read(vehicleFormNotifierProvider.notifier).createVehicle(
+    // Prevent duplicate submissions while vehicle creation or upload runs.
+    if (ref.read(vehicleFormNotifierProvider).isSaving ||
+        ref.read(registrationDocumentsProvider).isUploading) {
+      return;
+    }
+
+    final success = await ref
+        .read(vehicleFormNotifierProvider.notifier)
+        .createVehicle(
           vehicleNumber: data.vehicleNumber,
           vehicleType: data.vehicleType,
           brand: data.brand,
@@ -38,15 +50,50 @@ class _VehicleAddScreenState extends ConsumerState<VehicleAddScreen> {
           status: data.status,
         );
 
-    if (success && mounted) {
-      AppToast.showSuccess(context, 'Vehicle registered successfully!');
-      context.go(AppRoutes.vehicles);
+    if (!success || !mounted) return;
+
+    final createdVehicle = ref.read(vehicleFormNotifierProvider).vehicle;
+    final pendingHasDocs = ref.read(registrationDocumentsProvider).hasDocuments;
+    DocumentUploadBatchResult? uploadResult;
+
+    if (createdVehicle != null && pendingHasDocs) {
+      uploadResult = await ref
+          .read(registrationDocumentsProvider.notifier)
+          .uploadAll(createdVehicle.id);
     }
+
+    if (!mounted) return;
+
+    if (uploadResult != null && uploadResult.hasFailures) {
+      AppToast.showError(
+        context,
+        'Vehicle registered, but ${uploadResult.failed} of ${uploadResult.failed + uploadResult.uploaded} document(s) failed to upload. You can retry from Edit Vehicle.',
+      );
+    } else if (uploadResult != null && uploadResult.uploaded > 0) {
+      AppToast.showSuccess(
+        context,
+        'Vehicle registered with ${uploadResult.uploaded} document(s) uploaded!',
+      );
+    } else {
+      AppToast.showSuccess(context, 'Vehicle registered successfully!');
+    }
+    context.go(AppRoutes.vehicles);
   }
 
   @override
   Widget build(BuildContext context) {
-    final formState = ref.watch(vehicleFormNotifierProvider);
+    final isSaving = ref.watch(
+      vehicleFormNotifierProvider.select((s) => s.isSaving),
+    );
+    final errorMessage = ref.watch(
+      vehicleFormNotifierProvider.select((s) => s.errorMessage),
+    );
+    final vehicleNumberError = ref.watch(
+      vehicleFormNotifierProvider.select((s) => s.vehicleNumberError),
+    );
+    final isUploadingDocuments = ref.watch(
+      registrationDocumentsProvider.select((s) => s.isUploading),
+    );
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -74,12 +121,14 @@ class _VehicleAddScreenState extends ConsumerState<VehicleAddScreen> {
                 ),
               ),
               VehicleForm(
-                isSaving: formState.isSaving,
-                errorMessage: formState.errorMessage,
-                vehicleNumberError: formState.vehicleNumberError,
+                isSaving: isSaving || isUploadingDocuments,
+                errorMessage: errorMessage,
+                vehicleNumberError: vehicleNumberError,
                 onSubmit: _handleSubmit,
                 onCancel: () => context.go(AppRoutes.vehicles),
               ),
+              const SizedBox(height: 20),
+              const RegistrationDocumentsSection(),
             ],
           ),
         ),

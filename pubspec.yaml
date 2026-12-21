@@ -48,6 +48,7 @@ dependencies:
   infinite_scroll_pagination: ^6.0.0
   intl: ^0.20.3
   shadcn_ui: ^0.61.2
+  web: ^1.1.2
 
 dev_dependencies:
   flutter_test:

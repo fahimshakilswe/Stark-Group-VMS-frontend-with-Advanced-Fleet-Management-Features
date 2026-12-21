@@ -6,6 +6,9 @@ import 'package:stark_vms_frontend/core/router/route_names.dart';
 import 'package:stark_vms_frontend/core/utils/toast_utils.dart';
 import 'package:stark_vms_frontend/core/widgets/error_state_view.dart';
 import 'package:stark_vms_frontend/core/widgets/page_header.dart';
+import 'package:stark_vms_frontend/features/documents/presentation/widgets/vehicle_documents_section.dart';
+import 'package:stark_vms_frontend/features/drivers/presentation/widgets/vehicle_driver_assignment_section.dart';
+import 'package:stark_vms_frontend/features/maintenance/presentation/widgets/maintenance_history_section.dart';
 import 'package:stark_vms_frontend/features/vehicles/domain/entities/vehicle_entity.dart';
 import 'package:stark_vms_frontend/features/vehicles/domain/enums/vehicle_enums.dart';
 import 'package:stark_vms_frontend/features/vehicles/presentation/providers/vehicle_providers.dart';
@@ -57,39 +60,51 @@ class _VehicleEditScreenState extends ConsumerState<VehicleEditScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final formState = ref.watch(vehicleFormNotifierProvider);
+    // Select only the fields this screen renders to prevent rebuilds caused
+    // by unrelated VehicleFormState updates (e.g. _invalidateDashboard).
+    final formState = ref.watch(vehicleFormNotifierProvider.select((s) => (
+      isLoading: s.isLoading,
+      isSaving: s.isSaving,
+      errorMessage: s.errorMessage,
+      vehicleNumberError: s.vehicleNumberError,
+      vehicle: s.vehicle,
+    )));
+    final vehicle = formState.vehicle;
+    final vehicleNumber = vehicle?.vehicleNumber;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 980),
+          constraints: const BoxConstraints(maxWidth: 1120),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               PageHeader(
-                title: 'Edit Vehicle ${widget.vehicleId}',
+                title: vehicleNumber != null
+                    ? 'Edit Vehicle $vehicleNumber'
+                    : 'Edit Vehicle',
                 subtitle: 'Update fleet specifications and operational status.',
                 breadcrumbs: [
                   BreadcrumbItem(
                     label: 'Vehicles',
                     onTap: () => context.go(AppRoutes.vehicles),
                   ),
-                  BreadcrumbItem(label: 'Edit ${widget.vehicleId}'),
+                  BreadcrumbItem(label: vehicleNumber ?? 'Edit Vehicle'),
                 ],
                 leading: IconButton(
                   icon: const Icon(Icons.arrow_back_rounded),
                   tooltip: 'Back to vehicles',
-                  onPressed: () => context.go(AppRoutes.vehicles),
+                  onPressed: () => //context.go(AppRoutes.vehicles)
+                  context.pop()
+                  ,
                 ),
               ),
 
               // Loading skeleton state (also covers initial frame before loadVehicle starts or stale ID)
               if (formState.isLoading ||
-                  (formState.vehicle == null &&
-                      formState.errorMessage == null) ||
-                  (formState.vehicle != null &&
-                      formState.vehicle!.id != widget.vehicleId))
+                  (vehicle == null && formState.errorMessage == null) ||
+                  (vehicle != null && vehicle.id != widget.vehicleId))
                 Skeletonizer(
                   enabled: true,
                   child: VehicleForm(
@@ -112,8 +127,7 @@ class _VehicleEditScreenState extends ConsumerState<VehicleEditScreen> {
                   ),
                 )
               // Error loading vehicle
-              else if (formState.errorMessage != null &&
-                  formState.vehicle == null)
+              else if (formState.errorMessage != null && vehicle == null)
                 ErrorStateView(
                   title: 'Failed to load vehicle details',
                   message: formState.errorMessage!,
@@ -121,16 +135,29 @@ class _VehicleEditScreenState extends ConsumerState<VehicleEditScreen> {
                       .read(vehicleFormNotifierProvider.notifier)
                       .loadVehicle(widget.vehicleId),
                 )
-              // Prepopulated form for edit
-              else
+              // Prepopulated form + full management sections for edit page
+              else if (vehicle != null) ...[
                 VehicleForm(
-                  initialVehicle: formState.vehicle,
+                  initialVehicle: vehicle,
                   isSaving: formState.isSaving,
                   errorMessage: formState.errorMessage,
                   vehicleNumberError: formState.vehicleNumberError,
                   onSubmit: _handleSubmit,
                   onCancel: () => context.go(AppRoutes.vehicles),
                 ),
+                const SizedBox(height: 20),
+                VehicleDriverAssignmentSection(
+                  vehicleId: vehicle.id,
+                  vehicleStatus: vehicle.status,
+                ),
+                const SizedBox(height: 20),
+                VehicleDocumentsSection(vehicleId: vehicle.id),
+                const SizedBox(height: 20),
+                MaintenanceHistorySection(
+                  vehicleId: vehicle.id,
+                  vehicleNumber: vehicle.vehicleNumber,
+                ),
+              ],
             ],
           ),
         ),

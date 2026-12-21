@@ -1,4 +1,3 @@
-import 'package:stark_vms_frontend/features/vehicles/domain/entities/dashboard_metrics_entity.dart';
 import 'package:stark_vms_frontend/features/vehicles/domain/entities/vehicle_entity.dart';
 import 'package:stark_vms_frontend/features/vehicles/domain/entities/vehicle_page_entity.dart';
 
@@ -14,6 +13,10 @@ abstract class VehicleRepository {
     String? model,
     String? fuelType,
     String? status,
+    String? color,
+    String? driverPhone,
+    int? minYear,
+    int? maxYear,
   });
 
   Future<VehicleEntity> getVehicleById(int id);
@@ -49,5 +52,5 @@ abstract class VehicleRepository {
 
   Future<void> deleteVehicle(int id);
 
-  Future<DashboardMetricsEntity> getDashboardMetrics();
+  Future<VehicleEntity> updateVehicleStatus(int id, String status);
 }

@@ -32,6 +32,10 @@ class _VehicleApiService implements VehicleApiService {
     String? model,
     String? fuelType,
     String? status,
+    String? color,
+    String? driverPhone,
+    int? minYear,
+    int? maxYear,
   }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{
@@ -45,6 +49,10 @@ class _VehicleApiService implements VehicleApiService {
       r'model': model,
       r'fuelType': fuelType,
       r'status': status,
+      r'color': color,
+      r'driverPhone': driverPhone,
+      r'minYear': minYear,
+      r'maxYear': maxYear,
     };
     queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{};
@@ -178,6 +186,37 @@ class _VehicleApiService implements VehicleApiService {
     late VehicleActionResponse _value;
     try {
       _value = VehicleActionResponse.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<VehicleSingleApiResponse> updateVehicleStatus(
+    int id,
+    VehicleStatusUpdateRequest request,
+  ) async {
+    final _extra = <String, dynamic>{};
+    final queryParameters = <String, dynamic>{};
+    final _headers = <String, dynamic>{};
+    final _data = <String, dynamic>{};
+    _data.addAll(request.toJson());
+    final _options = _setStreamType<VehicleSingleApiResponse>(
+      Options(method: 'PATCH', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/vehicles/${id}/status',
+            queryParameters: queryParameters,
+            data: _data,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, dynamic>>(_options);
+    late VehicleSingleApiResponse _value;
+    try {
+      _value = VehicleSingleApiResponse.fromJson(_result.data!);
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options, response: _result);
       rethrow;

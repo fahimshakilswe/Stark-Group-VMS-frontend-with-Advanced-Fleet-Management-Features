@@ -17,6 +17,10 @@ class GetVehiclesUseCase {
     String? model,
     String? fuelType,
     String? status,
+    String? color,
+    String? driverPhone,
+    int? minYear,
+    int? maxYear,
   }) {
     return _repository.getVehicles(
       page: page,
@@ -29,6 +33,10 @@ class GetVehiclesUseCase {
       model: model,
       fuelType: fuelType,
       status: status,
+      color: color,
+      driverPhone: driverPhone,
+      minYear: minYear,
+      maxYear: maxYear,
     );
   }
 }

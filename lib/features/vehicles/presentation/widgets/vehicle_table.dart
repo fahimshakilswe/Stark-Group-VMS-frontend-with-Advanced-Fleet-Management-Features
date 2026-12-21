@@ -8,6 +8,7 @@ class VehicleTable extends StatelessWidget {
   final String? sortBy;
   final String? sortDir;
   final ValueChanged<String>? onSort;
+  final void Function(VehicleEntity vehicle) onView;
   final void Function(VehicleEntity vehicle) onEdit;
   final void Function(VehicleEntity vehicle) onDelete;
 
@@ -17,6 +18,7 @@ class VehicleTable extends StatelessWidget {
     this.sortBy,
     this.sortDir,
     this.onSort,
+    required this.onView,
     required this.onEdit,
     required this.onDelete,
   });
@@ -149,23 +151,27 @@ class VehicleTable extends StatelessWidget {
                     cells: [
                       // Vehicle Number
                       DataCell(
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.infoBackground,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: AppColors.infoBorder),
-                          ),
-                          child: Text(
-                            v.vehicleNumber,
-                            style: const TextStyle(
-                              fontFamily: 'monospace',
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12.5,
-                              color: AppColors.deepBlue,
+                        InkWell(
+                          borderRadius: BorderRadius.circular(6),
+                          onTap: () => onView(v),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.infoBackground,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: AppColors.infoBorder),
+                            ),
+                            child: Text(
+                              v.vehicleNumber,
+                              style: const TextStyle(
+                                fontFamily: 'monospace',
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12.5,
+                                color: AppColors.deepBlue,
+                              ),
                             ),
                           ),
                         ),
@@ -347,6 +353,15 @@ class VehicleTable extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
                             _TableActionButton(
+                              icon: Icons.visibility_outlined,
+                              tooltip: 'View vehicle details',
+                              color: AppColors.deepBlue,
+                              bgColor: AppColors.softGray,
+                              borderColor: AppColors.border,
+                              onPressed: () => onView(v),
+                            ),
+                            const SizedBox(width: 8),
+                            _TableActionButton(
                               icon: Icons.edit_outlined,
                               tooltip: 'Edit vehicle',
                               color: AppColors.corporateBlue,
@@ -383,9 +398,12 @@ class VehicleTable extends StatelessWidget {
         return Icons.local_shipping_outlined;
       case 'VAN':
       case 'MICROBUS':
+      case 'BUS':
         return Icons.airport_shuttle_outlined;
       case 'PICKUP':
         return Icons.fire_truck_outlined;
+      case 'MOTORCYCLE':
+        return Icons.two_wheeler_outlined;
       case 'SUV':
       case 'CAR':
       default:

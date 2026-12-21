@@ -216,4 +216,84 @@ class Validators {
     }
     return null;
   }
+
+  /// Validates a generic required field.
+  static String? validateRequired(String? value, {String label = 'This field'}) {
+    if (value == null || value.trim().isEmpty) {
+      return '$label is required';
+    }
+    return null;
+  }
+
+  /// Validates a phone number (required, 7-30 chars, valid pattern).
+  static String? validateRequiredPhone(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Phone number is required';
+    }
+    final clean = value.trim();
+    if (clean.length > 30) {
+      return 'Phone number cannot exceed 30 characters';
+    }
+    if (!_phoneRegExp.hasMatch(clean)) {
+      return 'Please enter a valid phone number (e.g. +8801711000001)';
+    }
+    return null;
+  }
+
+  /// Validates driving licence number (required, max 50 chars).
+  static String? validateLicenceNumber(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Licence number is required';
+    }
+    if (value.trim().length > 50) {
+      return 'Licence number cannot exceed 50 characters';
+    }
+    return null;
+  }
+
+  /// Validates optional address (max 255 chars).
+  static String? validateAddress(String? value) {
+    if (value != null && value.trim().length > 255) {
+      return 'Address cannot exceed 255 characters';
+    }
+    return null;
+  }
+
+  /// Validates maintenance cost (required, non-negative, up to 2 decimals).
+  static String? validateMaintenanceCost(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Cost is required';
+    }
+    final parsed = double.tryParse(value.trim());
+    if (parsed == null) {
+      return 'Please enter a valid amount';
+    }
+    if (parsed < 0) {
+      return 'Cost must not be negative';
+    }
+    final parts = value.trim().split('.');
+    if (parts.length > 2 || (parts.length == 2 && parts[1].length > 2)) {
+      return 'Cost must have at most 2 decimal places';
+    }
+    if (parsed >= 10000000000) {
+      return 'Cost is too large';
+    }
+    return null;
+  }
+
+  /// Validates workshop name (optional, max 150 chars).
+  static String? validateWorkshop(String? value) {
+    if (value != null && value.trim().length > 150) {
+      return 'Workshop cannot exceed 150 characters';
+    }
+    return null;
+  }
+
+  /// Validates maintenance notes/description (optional, max 2000 chars).
+  static String? validateMaintenanceNotes(String? value) {
+    if (value != null && value.trim().length > 2000) {
+      return 'Notes cannot exceed 2000 characters';
+    }
+    return null;
+  }
 }

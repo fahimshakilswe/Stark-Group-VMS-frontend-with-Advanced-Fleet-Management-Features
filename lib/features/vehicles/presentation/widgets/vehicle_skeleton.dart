@@ -38,6 +38,7 @@ class VehicleTableSkeleton extends StatelessWidget {
               .map(
                 (v) => VehicleMobileCard(
                   vehicle: v,
+                  onView: () {},
                   onEdit: () {},
                   onDelete: () {},
                 ),
@@ -51,6 +52,7 @@ class VehicleTableSkeleton extends StatelessWidget {
       enabled: true,
       child: VehicleTable(
         vehicles: dummyVehicles,
+        onView: (_) {},
         onEdit: (_) {},
         onDelete: (_) {},
       ),

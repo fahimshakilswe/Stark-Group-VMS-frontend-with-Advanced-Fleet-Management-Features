@@ -13,6 +13,10 @@ class VehiclePaginationBar extends StatelessWidget {
   final bool isLoading;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
+  final int? pageSize;
+  final ValueChanged<int>? onPageSizeChanged;
+  final List<int> pageSizeOptions;
+  final String itemUnitSingular;
 
   const VehiclePaginationBar({
     super.key,
@@ -26,13 +30,17 @@ class VehiclePaginationBar extends StatelessWidget {
     required this.isLoading,
     required this.onPrevious,
     required this.onNext,
+    this.pageSize,
+    this.onPageSizeChanged,
+    this.pageSizeOptions = const [5, 10, 20, 50],
+    this.itemUnitSingular = 'vehicle',
   });
 
   @override
   Widget build(BuildContext context) {
-    final unit = totalElements == 1 ? 'vehicle' : 'vehicles';
+    final unit = totalElements == 1 ? itemUnitSingular : '${itemUnitSingular}s';
     final rangeText = totalElements == 0
-        ? 'Showing 0 of 0 vehicles'
+        ? 'Showing 0 of 0 $unit'
         : 'Showing $startItem\u2013$endItem of $totalElements $unit';
 
     return Container(
@@ -82,6 +90,47 @@ class VehiclePaginationBar extends StatelessWidget {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              if (pageSize != null && onPageSizeChanged != null) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: AppColors.softGray,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<int>(
+                      value: pageSizeOptions.contains(pageSize)
+                          ? pageSize
+                          : pageSizeOptions.first,
+                      items: pageSizeOptions
+                          .map(
+                            (size) => DropdownMenuItem(
+                              value: size,
+                              child: Text(
+                                '$size / page',
+                                style: const TextStyle(fontSize: 12.5),
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        if (value != null) onPageSizeChanged!(value);
+                      },
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.charcoal,
+                      ),
+                      icon: const Icon(
+                        Icons.arrow_drop_down,
+                        size: 18,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               _PaginationButton(
                 label: 'Previous',
                 icon: Icons.chevron_left_rounded,

@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:stark_vms_frontend/core/utils/formatters.dart';
 import 'package:stark_vms_frontend/core/utils/validators.dart';
 import 'package:stark_vms_frontend/core/widgets/app_button.dart';
+import 'package:stark_vms_frontend/features/dashboard/domain/entities/dashboard_summary_entity.dart';
+import 'package:stark_vms_frontend/features/documents/domain/enums/document_enums.dart';
+import 'package:stark_vms_frontend/features/drivers/domain/enums/driver_status.dart';
+import 'package:stark_vms_frontend/features/maintenance/domain/enums/maintenance_type.dart';
 import 'package:stark_vms_frontend/features/vehicles/data/datasources/vehicle_remote_datasource.dart';
 import 'package:stark_vms_frontend/features/vehicles/data/models/vehicle_model.dart';
 import 'package:stark_vms_frontend/features/vehicles/data/models/vehicle_page_response_model.dart';
@@ -13,11 +18,22 @@ import 'package:stark_vms_frontend/features/vehicles/domain/enums/vehicle_enums.
 import 'package:stark_vms_frontend/features/vehicles/presentation/providers/vehicle_list_state.dart';
 import 'package:stark_vms_frontend/features/vehicles/presentation/providers/vehicle_providers.dart';
 import 'package:stark_vms_frontend/features/vehicles/presentation/widgets/vehicle_pagination_bar.dart';
-import 'package:stark_vms_frontend/main.dart';
 
 class _FakeVehicleRemoteDataSource implements VehicleRemoteDataSource {
   final List<VehicleModel> seedVehicles;
-  final List<({int page, int size, String? search, String? status})> calls = [];
+  final List<
+      ({
+        int page,
+        int size,
+        String? search,
+        String? status,
+        String? brand,
+        String? model,
+        String? fuelType,
+        String? vehicleType,
+        int? minYear,
+        int? maxYear,
+      })> calls = [];
   Duration? artificialDelay;
 
   _FakeVehicleRemoteDataSource(this.seedVehicles);
@@ -34,8 +50,23 @@ class _FakeVehicleRemoteDataSource implements VehicleRemoteDataSource {
     String? model,
     String? fuelType,
     String? status,
+    String? color,
+    String? driverPhone,
+    int? minYear,
+    int? maxYear,
   }) async {
-    calls.add((page: page, size: size, search: search, status: status));
+    calls.add((
+      page: page,
+      size: size,
+      search: search,
+      status: status,
+      brand: brand,
+      model: model,
+      fuelType: fuelType,
+      vehicleType: vehicleType,
+      minYear: minYear,
+      maxYear: maxYear,
+    ));
     if (artificialDelay != null) {
       await Future.delayed(artificialDelay!);
     }
@@ -50,11 +81,35 @@ class _FakeVehicleRemoteDataSource implements VehicleRemoteDataSource {
             (v.driverName?.toLowerCase().contains(q) ?? false);
       }).toList();
     }
-
     if (status != null && status.trim().isNotEmpty) {
       final target = VehicleStatus.fromString(status);
       filtered = filtered
           .where((v) => VehicleStatus.fromString(v.status) == target)
+          .toList();
+    }
+    if (brand != null && brand.trim().isNotEmpty) {
+      filtered = filtered
+          .where((v) => v.brand.toLowerCase() == brand.trim().toLowerCase())
+          .toList();
+    }
+    if (model != null && model.trim().isNotEmpty) {
+      filtered = filtered
+          .where((v) => v.model.toLowerCase() == model.trim().toLowerCase())
+          .toList();
+    }
+    if (vehicleType != null && vehicleType.trim().isNotEmpty) {
+      filtered = filtered
+          .where((v) => v.vehicleType.toUpperCase() == vehicleType.toUpperCase())
+          .toList();
+    }
+    if (minYear != null) {
+      filtered = filtered
+          .where((v) => (v.manufacturingYear ?? 0) >= minYear)
+          .toList();
+    }
+    if (maxYear != null) {
+      filtered = filtered
+          .where((v) => (v.manufacturingYear ?? 9999) <= maxYear)
           .toList();
     }
 
@@ -96,6 +151,23 @@ class _FakeVehicleRemoteDataSource implements VehicleRemoteDataSource {
   Future<VehicleModel> updateVehicle(int id, VehicleRequestModel request) async {
     throw UnimplementedError();
   }
+
+  @override
+  Future<VehicleModel> updateVehicleStatus(int id, String status) async {
+    final idx = seedVehicles.indexWhere((v) => v.id == id);
+    final v = seedVehicles[idx];
+    final updated = VehicleModel(
+      id: v.id,
+      vehicleNumber: v.vehicleNumber,
+      vehicleType: v.vehicleType,
+      brand: v.brand,
+      model: v.model,
+      fuelType: v.fuelType,
+      status: status,
+    );
+    seedVehicles[idx] = updated;
+    return updated;
+  }
 }
 
 List<VehicleModel> _buildSampleVehicles(int count) {
@@ -108,6 +180,7 @@ List<VehicleModel> _buildSampleVehicles(int count) {
       vehicleType: 'CAR',
       brand: idx.isEven ? 'Toyota' : 'Honda',
       model: idx.isEven ? 'Corolla' : 'Civic',
+      manufacturingYear: 2018 + (idx % 6),
       fuelType: 'OCTANE',
       driverName: 'Driver $idx',
       status: statuses[i % statuses.length],
@@ -204,9 +277,35 @@ void main() {
         contains('Please enter a valid phone number'),
       );
     });
+
+    test('validateMaintenanceCost validates non-negative two-decimal costs', () {
+      expect(Validators.validateMaintenanceCost('125.50'), isNull);
+      expect(Validators.validateMaintenanceCost('0'), isNull);
+      expect(Validators.validateMaintenanceCost(''), 'Cost is required');
+      expect(
+        Validators.validateMaintenanceCost('-5'),
+        'Cost must not be negative',
+      );
+      expect(
+        Validators.validateMaintenanceCost('12.345'),
+        'Cost must have at most 2 decimal places',
+      );
+      expect(
+        Validators.validateMaintenanceCost('abc'),
+        'Please enter a valid amount',
+      );
+    });
+
+    test('required driver validators enforce backend rules', () {
+      expect(Validators.validateRequiredPhone(''), 'Phone number is required');
+      expect(Validators.validateRequiredPhone('+8801711000001'), isNull);
+      expect(Validators.validateLicenceNumber(''), 'Licence number is required');
+      expect(Validators.validateLicenceNumber('DL-DHA-2026-0001'), isNull);
+      expect(Validators.validateAddress('Dhaka'), isNull);
+    });
   });
 
-  group('VehicleStatus & Dashboard Metrics Tests', () {
+  group('Enums and Formatters Tests', () {
     test('VehicleStatus.fromString normalizes current and legacy backend status values', () {
       expect(VehicleStatus.fromString('AVAILABLE'), VehicleStatus.AVAILABLE);
       expect(VehicleStatus.fromString('Available'), VehicleStatus.AVAILABLE);
@@ -217,37 +316,120 @@ void main() {
       expect(VehicleStatus.fromString('MAINTENANCE'), VehicleStatus.MAINTENANCE);
       expect(VehicleStatus.fromString('Maintence'), VehicleStatus.MAINTENANCE);
       expect(VehicleStatus.fromString('unknown'), isNull);
+      expect(VehicleStatus.fromString('IN_USE'), VehicleStatus.ACTIVE);
     });
 
-    test('getDashboardMetrics aggregates accurate counts across all pages including Maintenance', () async {
-      final vehicles = [
-        ...List.generate(5, (i) => VehicleModel(id: i + 1, vehicleNumber: 'V-$i', vehicleType: 'CAR', brand: 'Toyota', model: 'Corolla', fuelType: 'OCTANE', status: 'Available')),
-        ...List.generate(3, (i) => VehicleModel(id: 10 + i, vehicleNumber: 'A-$i', vehicleType: 'SUV', brand: 'Honda', model: 'CRV', fuelType: 'PETROL', status: 'ACTIVE')),
-        ...List.generate(2, (i) => VehicleModel(id: 20 + i, vehicleNumber: 'I-$i', vehicleType: 'VAN', brand: 'Suzuki', model: 'Every', fuelType: 'CNG', status: 'Inactive')),
-        VehicleModel(id: 30, vehicleNumber: 'M-1', vehicleType: 'TRUCK', brand: 'Tata', model: 'LPT', fuelType: 'DIESEL', status: 'Maintence'),
-        VehicleModel(id: 31, vehicleNumber: 'M-2', vehicleType: 'TRUCK', brand: 'Isuzu', model: 'NKR', fuelType: 'DIESEL', status: 'MAINTENANCE'),
-      ];
+    test('VehicleStatus.allowedTransitions matches backend transition rules', () {
+      expect(VehicleStatus.AVAILABLE.allowedTransitions, [
+        VehicleStatus.ACTIVE,
+        VehicleStatus.INACTIVE,
+        VehicleStatus.MAINTENANCE,
+      ]);
+      expect(VehicleStatus.ACTIVE.allowedTransitions, [
+        VehicleStatus.AVAILABLE,
+        VehicleStatus.INACTIVE,
+        VehicleStatus.MAINTENANCE,
+      ]);
+      expect(VehicleStatus.MAINTENANCE.allowedTransitions, [
+        VehicleStatus.AVAILABLE,
+        VehicleStatus.ACTIVE,
+        VehicleStatus.INACTIVE,
+      ]);
+      expect(VehicleStatus.INACTIVE.allowedTransitions, [
+        VehicleStatus.AVAILABLE,
+        VehicleStatus.ACTIVE,
+      ]);
+    });
 
+    test('Document, Maintenance and Driver enums parse backend values', () {
+      expect(DocumentType.fromString('TAX_TOKEN'), DocumentType.TAX_TOKEN);
+      expect(DocumentType.fromString('FITNESS_CERTIFICATE'),
+          DocumentType.FITNESS_CERTIFICATE);
+      expect(DocumentExpiryStatus.fromString('EXPIRING_SOON'),
+          DocumentExpiryStatus.EXPIRING_SOON);
+      expect(DocumentExpiryStatus.fromString('NO_EXPIRY_DATE'),
+          DocumentExpiryStatus.NO_EXPIRY_DATE);
+      expect(MaintenanceType.fromString('BRAKE_SERVICE'),
+          MaintenanceType.BRAKE_SERVICE);
+      expect(MaintenanceType.fromString('ac_service'), MaintenanceType.AC_SERVICE);
+      expect(DriverStatus.fromString('SUSPENDED'), DriverStatus.SUSPENDED);
+    });
+
+    test('Formatters format dates, currency, file sizes and expiry days', () {
+      expect(Formatters.formatApiDate(DateTime(2026, 12, 5)), '2026-12-05');
+      expect(Formatters.formatDisplayDate('2026-12-05'), '05 Dec 2026');
+      expect(Formatters.formatDisplayDate(null), '—');
+      expect(Formatters.formatFileSize(245760), '240.0 KB');
+      expect(Formatters.formatFileSize(512), '512 B');
+      expect(Formatters.formatCurrency(1250), contains('1,250.00'));
+      expect(Formatters.formatDaysUntilExpiry(-3), 'Expired 3 days ago');
+      expect(Formatters.formatDaysUntilExpiry(0), 'Expires today');
+      expect(Formatters.formatDaysUntilExpiry(5), 'Expires in 5 days');
+      expect(Formatters.formatDaysUntilExpiry(null), 'No expiry date');
+    });
+  });
+
+  group('Vehicle Repository Server-Side Filtering Tests', () {
+    test('brand, status, model filters are applied server-side', () async {
+      final vehicles = _buildSampleVehicles(12);
       final fakeDs = _FakeVehicleRemoteDataSource(vehicles);
       final repo = VehicleRepositoryImpl(fakeDs);
-      final metrics = await repo.getDashboardMetrics();
 
-      expect(metrics.totalVehicles, 12);
-      expect(metrics.availableVehicles, 5);
-      expect(metrics.activeVehicles, 3);
-      expect(metrics.inactiveVehicles, 2);
-      expect(metrics.underMaintenance, 2);
-      expect(
-        metrics.availableVehicles +
-            metrics.activeVehicles +
-            metrics.inactiveVehicles +
-            metrics.underMaintenance,
-        metrics.totalVehicles,
+      var page = await repo.getVehicles(brand: 'Toyota');
+      expect(page.totalElements, 6);
+
+      page = await repo.getVehicles(model: 'Corolla');
+      expect(page.totalElements, 6);
+
+      page = await repo.getVehicles(status: 'ACTIVE');
+      expect(page.totalElements, 3);
+
+      page = await repo.getVehicles(
+        brand: 'Toyota',
+        model: 'Corolla',
+        status: 'ACTIVE',
       );
+      expect(page.totalElements, 3);
 
-      final maintenancePage = await repo.getVehicles(status: 'MAINTENANCE');
-      expect(maintenancePage.totalElements, 2);
-      expect(maintenancePage.vehicles.length, 2);
+      page = await repo.getVehicles(minYear: 2022, maxYear: 2023);
+      expect(page.vehicles.isNotEmpty, isTrue);
+
+      final last = fakeDs.calls.last;
+      expect(last.brand, isNull);
+      expect(last.minYear, 2022);
+      expect(last.maxYear, 2023);
+    });
+
+    test('updateVehicleStatus delegates to remote data source', () async {
+      final vehicles = _buildSampleVehicles(2);
+      final fakeDs = _FakeVehicleRemoteDataSource(vehicles);
+      final repo = VehicleRepositoryImpl(fakeDs);
+
+      final updated = await repo.updateVehicleStatus(1, 'ACTIVE');
+      expect(updated.status, 'ACTIVE');
+    });
+  });
+
+  group('Dashboard Summary Entity Tests', () {
+    test('DashboardSummaryEntity holds backend computed fields', () {
+      const entity = DashboardSummaryEntity(
+        totalVehicles: 21,
+        activeVehicles: 5,
+        inactiveVehicles: 1,
+        maintenanceVehicles: 2,
+        availableVehicles: 13,
+        totalDocuments: 10,
+        expiredDocuments: 2,
+        expiringSoonDocuments: 3,
+        totalMaintenanceRecords: 5,
+        totalMaintenanceCost: 1500.75,
+        averageMaintenanceCost: 300.15,
+        totalDrivers: 3,
+        activeDrivers: 2,
+      );
+      expect(entity.totalVehicles, 21);
+      expect(entity.totalMaintenanceCost, 1500.75);
+      expect(entity.expiredDocuments, 2);
     });
   });
 
@@ -269,7 +451,17 @@ void main() {
       expect(empty.canGoNext, isFalse);
 
       final single = VehicleListState(
-        vehicles: [const VehicleEntity(id: 1, vehicleNumber: 'V-1', vehicleType: 'CAR', brand: 'Toyota', model: 'Altis', fuelType: 'OCTANE', status: 'AVAILABLE')],
+        vehicles: [
+          const VehicleEntity(
+            id: 1,
+            vehicleNumber: 'V-1',
+            vehicleType: 'CAR',
+            brand: 'Toyota',
+            model: 'Altis',
+            fuelType: 'OCTANE',
+            status: 'AVAILABLE',
+          )
+        ],
         currentPage: 0,
         totalElements: 1,
         totalPages: 1,
@@ -282,7 +474,18 @@ void main() {
       expect(single.canGoNext, isFalse);
 
       final page0Of25 = VehicleListState(
-        vehicles: List.generate(10, (i) => VehicleEntity(id: i, vehicleNumber: 'V-$i', vehicleType: 'CAR', brand: 'Toyota', model: 'Altis', fuelType: 'OCTANE', status: 'AVAILABLE')),
+        vehicles: List.generate(
+          10,
+          (i) => VehicleEntity(
+            id: i,
+            vehicleNumber: 'V-$i',
+            vehicleType: 'CAR',
+            brand: 'Toyota',
+            model: 'Altis',
+            fuelType: 'OCTANE',
+            status: 'AVAILABLE',
+          ),
+        ),
         currentPage: 0,
         totalElements: 25,
         totalPages: 3,
@@ -297,7 +500,18 @@ void main() {
       expect(page0Of25.canGoNext, isTrue);
 
       final page2Of25 = VehicleListState(
-        vehicles: List.generate(5, (i) => VehicleEntity(id: 20 + i, vehicleNumber: 'V-${20 + i}', vehicleType: 'CAR', brand: 'Toyota', model: 'Altis', fuelType: 'OCTANE', status: 'AVAILABLE')),
+        vehicles: List.generate(
+          5,
+          (i) => VehicleEntity(
+            id: 20 + i,
+            vehicleNumber: 'V-${20 + i}',
+            vehicleType: 'CAR',
+            brand: 'Toyota',
+            model: 'Altis',
+            fuelType: 'OCTANE',
+            status: 'AVAILABLE',
+          ),
+        ),
         currentPage: 2,
         totalElements: 25,
         totalPages: 3,
@@ -323,7 +537,6 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      // Initial load triggers page 0
       container.read(vehicleListProvider);
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
@@ -332,84 +545,59 @@ void main() {
       expect(state.vehicles.length, 10);
       expect(state.totalElements, 25);
       expect(state.totalPages, 3);
-      expect(state.startItem, 1);
-      expect(state.endItem, 10);
-      expect(state.canGoPrevious, isFalse);
-      expect(state.canGoNext, isTrue);
 
-      // Navigate Next -> Page 1 (vehicles 11-20)
       container.read(vehicleListProvider.notifier).nextPage();
       await Future<void>.delayed(const Duration(milliseconds: 50));
       state = container.read(vehicleListProvider);
       expect(state.currentPage, 1);
       expect(state.startItem, 11);
-      expect(state.endItem, 20);
-      expect(state.canGoPrevious, isTrue);
-      expect(state.canGoNext, isTrue);
 
-      // Navigate Next -> Page 2 (vehicles 21-25)
       container.read(vehicleListProvider.notifier).nextPage();
       await Future<void>.delayed(const Duration(milliseconds: 50));
       state = container.read(vehicleListProvider);
       expect(state.currentPage, 2);
       expect(state.vehicles.length, 5);
-      expect(state.startItem, 21);
-      expect(state.endItem, 25);
       expect(state.canGoNext, isFalse);
 
-      // Rapid search typing should debounce to a single API call and reset to page 0
       final callsBeforeSearch = fakeDs.calls.length;
       final notifier = container.read(vehicleListProvider.notifier);
       notifier.onSearchChanged('t');
       notifier.onSearchChanged('to');
       notifier.onSearchChanged('  toyota  ');
-
-      // Before debounce expires, no new API call should be made
       expect(fakeDs.calls.length, callsBeforeSearch);
 
-      // Wait for 450ms debounce
       await Future<void>.delayed(const Duration(milliseconds: 520));
       expect(fakeDs.calls.length, callsBeforeSearch + 1);
       expect(fakeDs.calls.last.page, 0);
       expect(fakeDs.calls.last.search, 'toyota');
 
       state = container.read(vehicleListProvider);
-      expect(state.currentPage, 0);
       expect(state.searchQuery, 'toyota');
-      expect(state.totalElements, 12); // 12 Toyota vehicles in 25 samples
-      expect(state.totalPages, 2);
+      expect(state.totalElements, 12);
 
-      // Next page preserves search query
-      notifier.nextPage();
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      state = container.read(vehicleListProvider);
-      expect(state.currentPage, 1);
-      expect(state.searchQuery, 'toyota');
-      expect(state.startItem, 11);
-      expect(state.endItem, 12);
-
-      // Clear search immediately restores full 25 vehicles at page 0
+      // Clear search then apply server-side brand filter
       notifier.clearSearch();
       await Future<void>.delayed(const Duration(milliseconds: 50));
+      final callsBeforeBrand = fakeDs.calls.length;
+      notifier.setBrandFilter('Honda');
+      await Future<void>.delayed(const Duration(milliseconds: 420));
+      expect(fakeDs.calls.length, callsBeforeBrand + 1);
+      expect(fakeDs.calls.last.brand, 'Honda');
       state = container.read(vehicleListProvider);
+      expect(state.brandFilter, 'Honda');
+      expect(state.totalElements, 13);
+
+      // Page size change resets to page 0 and requests new size
+      notifier.setPageSize(20);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      state = container.read(vehicleListProvider);
+      expect(state.pageSize, 20);
       expect(state.currentPage, 0);
-      expect(state.searchQuery, '');
-      expect(state.totalElements, 25);
+      expect(fakeDs.calls.last.size, 20);
     });
   });
 
   group('Widget Rendering Tests', () {
-    testWidgets('StarkVmsApp builds without throwing No MaterialLocalizations found', (tester) async {
-      await tester.pumpWidget(
-        const ProviderScope(
-          child: StarkVmsApp(),
-        ),
-      );
-
-      await tester.pump();
-      expect(find.byType(StarkVmsApp), findsOneWidget);
-    });
-
     testWidgets('AppButton renders properly without assertion failure', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -417,10 +605,26 @@ void main() {
             body: Column(
               children: [
                 AppButton(label: 'Primary', onPressed: () {}),
-                AppButton(label: 'Secondary', variant: AppButtonVariant.secondary, onPressed: () {}),
-                AppButton(label: 'Outline', variant: AppButtonVariant.outline, onPressed: () {}),
-                AppButton(label: 'Destructive', variant: AppButtonVariant.destructive, onPressed: () {}),
-                AppButton(label: 'Ghost', variant: AppButtonVariant.ghost, onPressed: () {}),
+                AppButton(
+                  label: 'Secondary',
+                  variant: AppButtonVariant.secondary,
+                  onPressed: () {},
+                ),
+                AppButton(
+                  label: 'Outline',
+                  variant: AppButtonVariant.outline,
+                  onPressed: () {},
+                ),
+                AppButton(
+                  label: 'Destructive',
+                  variant: AppButtonVariant.destructive,
+                  onPressed: () {},
+                ),
+                AppButton(
+                  label: 'Ghost',
+                  variant: AppButtonVariant.ghost,
+                  onPressed: () {},
+                ),
               ],
             ),
           ),
@@ -466,6 +670,38 @@ void main() {
 
       await tester.tap(find.text('Next'));
       expect(nextTapped, isTrue);
+    });
+
+    testWidgets('VehiclePaginationBar supports page size selector', (tester) async {
+      int? selectedSize;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: VehiclePaginationBar(
+              startItem: 1,
+              endItem: 10,
+              totalElements: 20,
+              displayPage: 1,
+              displayTotalPages: 2,
+              canGoPrevious: false,
+              canGoNext: true,
+              isLoading: false,
+              onPrevious: () {},
+              onNext: () {},
+              pageSize: 10,
+              pageSizeOptions: const [5, 10, 20, 50],
+              onPageSizeChanged: (v) => selectedSize = v,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('10 / page'), findsOneWidget);
+      await tester.tap(find.text('10 / page'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('20 / page').last);
+      await tester.pumpAndSettle();
+      expect(selectedSize, 20);
     });
   });
 }

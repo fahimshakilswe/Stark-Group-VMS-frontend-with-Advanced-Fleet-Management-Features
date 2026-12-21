@@ -1,6 +1,6 @@
 // ignore_for_file: constant_identifier_names, dangling_library_doc_comments
 
-/// Exact enums strictly matching the Spring Boot backend contract.
+/// Exact enums strictly matching the Assignment 2 Spring Boot backend contract.
 
 enum VehicleType {
   CAR,
@@ -8,7 +8,9 @@ enum VehicleType {
   MICROBUS,
   VAN,
   TRUCK,
-  PICKUP;
+  PICKUP,
+  BUS,
+  MOTORCYCLE;
 
   String get displayName {
     switch (this) {
@@ -24,6 +26,10 @@ enum VehicleType {
         return 'Truck';
       case VehicleType.PICKUP:
         return 'Pickup';
+      case VehicleType.BUS:
+        return 'Bus';
+      case VehicleType.MOTORCYCLE:
+        return 'Motorcycle';
     }
   }
 
@@ -42,7 +48,9 @@ enum FuelType {
   PETROL,
   DIESEL,
   CNG,
-  LPG;
+  LPG,
+  HYBRID,
+  ELECTRIC;
 
   String get displayName {
     switch (this) {
@@ -56,6 +64,10 @@ enum FuelType {
         return 'CNG';
       case FuelType.LPG:
         return 'LPG';
+      case FuelType.HYBRID:
+        return 'Hybrid';
+      case FuelType.ELECTRIC:
+        return 'Electric';
     }
   }
 
@@ -88,6 +100,10 @@ enum VehicleStatus {
     }
   }
 
+  /// Value sent to the backend status endpoint. The backend accepts all of
+  /// these (case-insensitive), mapping `MAINTENANCE` to the stored `Maintence`.
+  String get apiValue => name;
+
   /// Parses backend status strings including legacy or mixed-case variants.
   static VehicleStatus? fromString(String? value) {
     if (value == null || value.trim().isEmpty) return null;
@@ -96,6 +112,7 @@ enum VehicleStatus {
       case 'AVAILABLE':
         return VehicleStatus.AVAILABLE;
       case 'ACTIVE':
+      case 'IN_USE':
         return VehicleStatus.ACTIVE;
       case 'INACTIVE':
         return VehicleStatus.INACTIVE;
@@ -104,6 +121,34 @@ enum VehicleStatus {
         return VehicleStatus.MAINTENANCE;
       default:
         return null;
+    }
+  }
+
+  /// Allowed status transitions exposed in the UI.
+  /// `Available` (legacy) may transition to any operational state, and any
+  /// operational state may return to `Available`.
+  List<VehicleStatus> get allowedTransitions {
+    switch (this) {
+      case VehicleStatus.AVAILABLE:
+        return const [
+          VehicleStatus.ACTIVE,
+          VehicleStatus.INACTIVE,
+          VehicleStatus.MAINTENANCE,
+        ];
+      case VehicleStatus.ACTIVE:
+        return const [
+          VehicleStatus.AVAILABLE,
+          VehicleStatus.INACTIVE,
+          VehicleStatus.MAINTENANCE,
+        ];
+      case VehicleStatus.MAINTENANCE:
+        return const [
+          VehicleStatus.AVAILABLE,
+          VehicleStatus.ACTIVE,
+          VehicleStatus.INACTIVE,
+        ];
+      case VehicleStatus.INACTIVE:
+        return const [VehicleStatus.AVAILABLE, VehicleStatus.ACTIVE];
     }
   }
 }

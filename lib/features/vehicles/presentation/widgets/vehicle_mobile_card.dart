@@ -5,12 +5,14 @@ import 'package:stark_vms_frontend/features/vehicles/domain/entities/vehicle_ent
 
 class VehicleMobileCard extends StatelessWidget {
   final VehicleEntity vehicle;
+  final VoidCallback onView;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   const VehicleMobileCard({
     super.key,
     required this.vehicle,
+    required this.onView,
     required this.onEdit,
     required this.onDelete,
   });
@@ -32,92 +34,106 @@ class VehicleMobileCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE8F1F8),
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: const Color(0xFFB3D4EE)),
-                ),
-                child: Text(
-                  vehicle.vehicleNumber,
-                  style: const TextStyle(
-                    fontFamily: 'monospace',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.deepBlue,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onView,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE8F1F8),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: const Color(0xFFB3D4EE)),
+                  ),
+                  child: Text(
+                    vehicle.vehicleNumber,
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.deepBlue,
+                    ),
                   ),
                 ),
-              ),
-              AppBadge.fromStatus(vehicle.status),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            '${vehicle.brand} ${vehicle.model}',
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: AppColors.charcoal,
+                AppBadge.fromStatus(vehicle.status),
+              ],
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '${vehicle.vehicleType} • ${vehicle.fuelType}${vehicle.manufacturingYear != null ? ' • ${vehicle.manufacturingYear}' : ''}',
-            style: const TextStyle(
-              fontSize: 13,
-              color: AppColors.textSecondary,
+            const SizedBox(height: 12),
+            Text(
+              '${vehicle.brand} ${vehicle.model}',
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.charcoal,
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 16,
-            runSpacing: 6,
-            children: [
-              if (vehicle.color != null && vehicle.color!.trim().isNotEmpty)
-                _buildInfoChip(Icons.palette_outlined, vehicle.color!),
-              if (vehicle.seatingCapacity != null)
-                _buildInfoChip(Icons.event_seat_outlined, '${vehicle.seatingCapacity} seats'),
-              if (vehicle.driverName != null && vehicle.driverName!.trim().isNotEmpty)
-                _buildInfoChip(Icons.person_outline_rounded, vehicle.driverName!),
-              if (vehicle.driverPhone != null && vehicle.driverPhone!.trim().isNotEmpty)
-                _buildInfoChip(Icons.phone_outlined, vehicle.driverPhone!),
-            ],
-          ),
-          const SizedBox(height: 12),
-          const Divider(height: 1, color: AppColors.border),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton.icon(
-                onPressed: onEdit,
-                icon: const Icon(Icons.edit_outlined, size: 16),
-                label: const Text('Edit'),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.corporateBlue,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                ),
+            const SizedBox(height: 4),
+            Text(
+              '${vehicle.vehicleType} • ${vehicle.fuelType}${vehicle.manufacturingYear != null ? ' • ${vehicle.manufacturingYear}' : ''}',
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary,
               ),
-              const SizedBox(width: 8),
-              TextButton.icon(
-                onPressed: onDelete,
-                icon: const Icon(Icons.delete_outline_rounded, size: 16),
-                label: const Text('Delete'),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.red,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 16,
+              runSpacing: 6,
+              children: [
+                if (vehicle.color != null && vehicle.color!.trim().isNotEmpty)
+                  _buildInfoChip(Icons.palette_outlined, vehicle.color!),
+                if (vehicle.seatingCapacity != null)
+                  _buildInfoChip(Icons.event_seat_outlined, '${vehicle.seatingCapacity} seats'),
+                if (vehicle.driverName != null && vehicle.driverName!.trim().isNotEmpty)
+                  _buildInfoChip(Icons.person_outline_rounded, vehicle.driverName!),
+                if (vehicle.driverPhone != null && vehicle.driverPhone!.trim().isNotEmpty)
+                  _buildInfoChip(Icons.phone_outlined, vehicle.driverPhone!),
+              ],
+            ),
+            const SizedBox(height: 12),
+            const Divider(height: 1, color: AppColors.border),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton.icon(
+                  onPressed: onView,
+                  icon: const Icon(Icons.visibility_outlined, size: 16),
+                  label: const Text('Details'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.deepBlue,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+                const SizedBox(width: 4),
+                TextButton.icon(
+                  onPressed: onEdit,
+                  icon: const Icon(Icons.edit_outlined, size: 16),
+                  label: const Text('Edit'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.corporateBlue,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                TextButton.icon(
+                  onPressed: onDelete,
+                  icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                  label: const Text('Delete'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.red,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

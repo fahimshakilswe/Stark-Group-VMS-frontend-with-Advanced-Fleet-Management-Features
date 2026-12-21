@@ -5,6 +5,7 @@ import 'package:stark_vms_frontend/features/vehicles/data/models/vehicle_action_
 import 'package:stark_vms_frontend/features/vehicles/data/models/vehicle_page_api_response.dart';
 import 'package:stark_vms_frontend/features/vehicles/data/models/vehicle_request_model.dart';
 import 'package:stark_vms_frontend/features/vehicles/data/models/vehicle_single_api_response.dart';
+import 'package:stark_vms_frontend/features/vehicles/data/models/vehicle_status_update_request.dart';
 
 part 'vehicle_api_service.g.dart';
 
@@ -24,6 +25,10 @@ abstract class VehicleApiService {
     @Query('model') String? model,
     @Query('fuelType') String? fuelType,
     @Query('status') String? status,
+    @Query('color') String? color,
+    @Query('driverPhone') String? driverPhone,
+    @Query('minYear') int? minYear,
+    @Query('maxYear') int? maxYear,
   });
 
   @GET('${ApiConstants.vehicles}/{id}')
@@ -42,4 +47,10 @@ abstract class VehicleApiService {
 
   @DELETE('${ApiConstants.vehicles}/{id}')
   Future<VehicleActionResponse> deleteVehicle(@Path('id') int id);
+
+  @PATCH('${ApiConstants.vehicles}/{id}/status')
+  Future<VehicleSingleApiResponse> updateVehicleStatus(
+    @Path('id') int id,
+    @Body() VehicleStatusUpdateRequest request,
+  );
 }

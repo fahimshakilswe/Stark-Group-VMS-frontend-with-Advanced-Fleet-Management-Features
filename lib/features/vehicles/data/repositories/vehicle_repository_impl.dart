@@ -2,10 +2,8 @@ import 'package:stark_vms_frontend/core/error/exceptions.dart';
 import 'package:stark_vms_frontend/core/error/failures.dart';
 import 'package:stark_vms_frontend/features/vehicles/data/datasources/vehicle_remote_datasource.dart';
 import 'package:stark_vms_frontend/features/vehicles/data/models/vehicle_request_model.dart';
-import 'package:stark_vms_frontend/features/vehicles/domain/entities/dashboard_metrics_entity.dart';
 import 'package:stark_vms_frontend/features/vehicles/domain/entities/vehicle_entity.dart';
 import 'package:stark_vms_frontend/features/vehicles/domain/entities/vehicle_page_entity.dart';
-import 'package:stark_vms_frontend/features/vehicles/domain/enums/vehicle_enums.dart';
 import 'package:stark_vms_frontend/features/vehicles/domain/repositories/vehicle_repository.dart';
 
 class VehicleRepositoryImpl implements VehicleRepository {
@@ -25,69 +23,13 @@ class VehicleRepositoryImpl implements VehicleRepository {
     String? model,
     String? fuelType,
     String? status,
+    String? color,
+    String? driverPhone,
+    int? minYear,
+    int? maxYear,
   }) async {
     try {
-      final targetStatus =
-          (status != null && status.trim().isNotEmpty)
-              ? VehicleStatus.fromString(status)
-              : null;
-
-      // When filtering by status, fetch matching records across pages without
-      // the single-string backend `status=` WHERE clause so legacy/mixed DB
-      // representations (e.g. 'MAINTENANCE' vs 'Maintence') are all included
-      // consistently with Dashboard statistics.
-      if (targetStatus != null) {
-        final matching = <VehicleEntity>[];
-        int batchPage = 0;
-        const int batchSize = 100;
-
-        while (true) {
-          final pageModel = await _remoteDataSource.getVehicles(
-            page: batchPage,
-            size: batchSize,
-            sortBy: sortBy,
-            sortDir: sortDir,
-            search: search,
-            vehicleType: vehicleType,
-            brand: brand,
-            model: model,
-            fuelType: fuelType,
-          );
-
-          for (final item in pageModel.content) {
-            if (VehicleStatus.fromString(item.status) == targetStatus) {
-              matching.add(item.toEntity());
-            }
-          }
-
-          if (pageModel.last || pageModel.content.isEmpty) {
-            break;
-          }
-          batchPage++;
-        }
-
-        final safePage = page < 0 ? 0 : page;
-        final safeSize = size < 1 ? 10 : size;
-        final totalElements = matching.length;
-        final totalPages =
-            totalElements == 0 ? 0 : (totalElements / safeSize).ceil();
-        final start = safePage * safeSize;
-        final end = (start + safeSize).clamp(0, totalElements);
-        final pageItems = start < totalElements
-            ? matching.sublist(start, end)
-            : <VehicleEntity>[];
-        final isLast = totalPages == 0 || safePage >= totalPages - 1;
-
-        return VehiclePageEntity(
-          vehicles: pageItems,
-          pageNumber: safePage,
-          pageSize: safeSize,
-          totalElements: totalElements,
-          totalPages: totalPages,
-          isLast: isLast,
-        );
-      }
-
+      // Search, filtering, sorting and pagination are all performed server-side.
       final pageModel = await _remoteDataSource.getVehicles(
         page: page,
         size: size,
@@ -99,6 +41,10 @@ class VehicleRepositoryImpl implements VehicleRepository {
         model: model,
         fuelType: fuelType,
         status: status,
+        color: color,
+        driverPhone: driverPhone,
+        minYear: minYear,
+        maxYear: maxYear,
       );
       return pageModel.toEntity();
     } on AppException catch (e) {
@@ -207,62 +153,10 @@ class VehicleRepositoryImpl implements VehicleRepository {
   }
 
   @override
-  Future<DashboardMetricsEntity> getDashboardMetrics() async {
+  Future<VehicleEntity> updateVehicleStatus(int id, String status) async {
     try {
-      // Aggregate counts across the complete backend dataset (pages of size 100)
-      // so all four normalized statuses add up accurately to totalVehicles even
-      // across enum spelling/case variations (e.g. MAINTENANCE vs Maintence).
-      int page = 0;
-      const int batchSize = 100;
-      int totalVehicles = 0;
-      int available = 0;
-      int active = 0;
-      int inactive = 0;
-      int maintenance = 0;
-
-      while (true) {
-        final pageResponse = await _remoteDataSource.getVehicles(
-          page: page,
-          size: batchSize,
-        );
-
-        if (page == 0) {
-          totalVehicles = pageResponse.totalElements;
-        }
-
-        for (final vehicle in pageResponse.content) {
-          final parsedStatus = VehicleStatus.fromString(vehicle.status);
-          switch (parsedStatus) {
-            case VehicleStatus.AVAILABLE:
-              available++;
-              break;
-            case VehicleStatus.ACTIVE:
-              active++;
-              break;
-            case VehicleStatus.INACTIVE:
-              inactive++;
-              break;
-            case VehicleStatus.MAINTENANCE:
-              maintenance++;
-              break;
-            case null:
-              break;
-          }
-        }
-
-        if (pageResponse.last || pageResponse.content.isEmpty) {
-          break;
-        }
-        page++;
-      }
-
-      return DashboardMetricsEntity(
-        totalVehicles: totalVehicles,
-        availableVehicles: available,
-        activeVehicles: active,
-        inactiveVehicles: inactive,
-        underMaintenance: maintenance,
-      );
+      final updated = await _remoteDataSource.updateVehicleStatus(id, status);
+      return updated.toEntity();
     } on AppException catch (e) {
       throw _mapAppExceptionToFailure(e);
     } catch (e) {

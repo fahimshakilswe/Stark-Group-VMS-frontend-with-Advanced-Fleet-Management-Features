@@ -31,6 +31,16 @@ class AppSidebar extends ConsumerWidget {
       route: AppRoutes.vehicles,
     ),
     SidebarItemData(
+      title: 'Drivers',
+      icon: Icons.badge_outlined,
+      route: AppRoutes.drivers,
+    ),
+    SidebarItemData(
+      title: 'Document Expiry',
+      icon: Icons.fact_check_outlined,
+      route: AppRoutes.documentExpiry,
+    ),
+    SidebarItemData(
       title: 'Register Vehicle',
       icon: Icons.add_circle_outline_rounded,
       route: AppRoutes.addVehicle,
@@ -90,10 +100,15 @@ class AppSidebar extends ConsumerWidget {
                     ),
                   ),
                 ...navItems.map((item) {
-                  final isSelected = currentRoute == item.route ||
-                      (item.route == AppRoutes.vehicles &&
-                          currentRoute.startsWith('/vehicles') &&
+                  final isVehiclesRoute = currentRoute == AppRoutes.vehicles ||
+                      (currentRoute.startsWith('/vehicles') &&
                           currentRoute != AppRoutes.addVehicle);
+                  final isDriversRoute = item.route == AppRoutes.drivers &&
+                      (currentRoute == AppRoutes.drivers ||
+                          currentRoute.startsWith('/drivers'));
+                  final isSelected = currentRoute == item.route ||
+                      (item.route == AppRoutes.vehicles && isVehiclesRoute) ||
+                      isDriversRoute;
 
                   return SidebarItemWidget(
                     item: item,
