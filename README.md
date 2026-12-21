@@ -165,58 +165,72 @@ dart run build_runner build --delete-conflicting-outputs
 
 ## 7. Environment & API Configuration
 
-By default, the application connects to the local Spring Boot backend running on `http://localhost:8080/api/v1`.
+The frontend communicates exclusively with the Assignment 2 Spring Boot backend.
+Production API base URL (default):
 
-You can configure the backend API URL dynamically at runtime or build time using Flutter's `--dart-define` flag:
-
-### Local Development
-```bash
-flutter run -d chrome
+```text
+https://stark-group-vms-backend-with-advanced.onrender.com/api/v1
 ```
 
-### Pointing to a Custom API URL
+`EnvConfig.apiBaseUrl` defaults to this Render URL. Override it at build or run time with Flutter's `--dart-define` flag.
+
+### Local Development (local backend on port 8080)
 ```bash
 flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8080/api/v1
 ```
 
-### Production Build
+### Local Development against Render backend
 ```bash
-flutter build web --release --dart-define=API_BASE_URL=https://your-assignment2-backend.example.com/api/v1
+flutter run -d chrome
 ```
+
+### Production Build (Render backend — default)
+```bash
+flutter build web --release
+```
+
+### Production Build with explicit API URL
+```bash
+flutter build web --release --dart-define=API_BASE_URL=https://stark-group-vms-backend-with-advanced.onrender.com/api/v1
+```
+
+> **Render cold starts:** The free-tier Render service may take 50–60+ seconds to wake on the first request. The Dio client timeouts are set to 90 seconds to accommodate this.
 
 ---
 
 ## 8. Netlify Deployment Guide
 
-This project includes `netlify.toml` and `web/_redirects` for SPA routing and optimal caching.
+The repository is pre-configured for Netlify via `netlify.toml`, `scripts/netlify_build.sh`, and `web/_redirects`:
+- **Build command:** `bash scripts/netlify_build.sh` (installs Flutter `FLUTTER_VERSION` if the build image lacks it, runs `flutter pub get`, and builds with `--dart-define=API_BASE_URL=$API_BASE_URL`)
+- **Publish directory:** `build/web`
+- **Environment variables (already set in `netlify.toml`):**
+  - `FLUTTER_VERSION=3.47.9`
+  - `API_BASE_URL=https://stark-group-vms-backend-with-advanced.onrender.com/api/v1`
+- **SPA routing:** `/* -> /index.html 200` for GoRouter deep links and refreshes.
+- **Caching:** no-cache headers for `index.html`, `flutter_bootstrap.js`, `main.dart.js`, and `flutter_service_worker.js`; immutable caching for CanvasKit and Flutter assets.
 
 ### Option A — Connect Git Repository in Netlify UI (Recommended)
-1. Log in to [Netlify](https://app.netlify.com/) and click **Add new site → Import an existing project**.
-2. Connect your GitHub/GitLab repository containing `stark_vms_frontend`.
-3. Configure **Site settings → Build & deploy → Build settings**:
-   - **Base directory:** *(leave empty if repo root is `stark_vms_frontend`, or set `stark_vms_frontend` if mono-repo)*
-   - **Build command:**
-     ```bash
-     flutter pub get && flutter build web --release --dart-define=API_BASE_URL=https://your-assignment2-backend.example.com/api/v1
-     ```
+1. Push the repository to GitHub (`Stark-Group-VMS-frontend-with-Advanced-Fleet-Management-Features`).
+2. In Netlify: **Add new site → Import an existing project → GitHub** and select the repository.
+3. Netlify reads `netlify.toml` automatically. Confirm:
+   - **Build command:** `bash scripts/netlify_build.sh`
    - **Publish directory:** `build/web`
-4. Click **Deploy site**.
-   > If Netlify's default build image does not include Flutter, set the environment variable `FLUTTER_VERSION=3.47.9` or use **Option B** to build locally/Custom build image.
+   - **Environment variables:** `FLUTTER_VERSION=3.47.9`, `API_BASE_URL=https://stark-group-vms-backend-with-advanced.onrender.com/api/v1`
+4. Click **Deploy site**. The site will be served at `https://<your-site>.netlify.app`.
 
 ### Option B — Build Locally and Drag & Drop / Netlify CLI
 ```bash
-# 1. Build production bundle targeting the Assignment 2 backend
-flutter build web --release --dart-define=API_BASE_URL=https://your-assignment2-backend.example.com/api/v1
+# 1. Build production bundle targeting the Render backend
+flutter build web --release --dart-define=API_BASE_URL=https://stark-group-vms-backend-with-advanced.onrender.com/api/v1
 
-# 2. Deploy build/web using Netlify CLI (optional)
+# 2. Optional: deploy with Netlify CLI (requires `npx netlify login`)
 npx netlify-cli deploy --prod --dir=build/web
 ```
 Or drag and drop the `build/web` folder directly into Netlify's **Manual deploy** dropzone.
 
-### Backend CORS & Free-Tier Notes (Render)
-- Verified Render backend CORS (`application.cors.allowed-origins=*`) allows browser requests from any Netlify subdomain with `Access-Control-Allow-Credentials: true`.
-- Render free web services spin down after inactivity and take ~30–50 seconds to wake up on the first request; frontend timeouts are set to 60s to accommodate cold starts.
-- If you later restrict CORS on Render, set the environment variable `CORS_ALLOWED_ORIGINS=https://your-site-name.netlify.app` on Render.
+### Backend CORS on Render
+- The deployed Render backend has CORS enabled for all origins (`CORS_ALLOWED_ORIGINS=*`) and reflects the request `Origin` with `Access-Control-Allow-Credentials: true`.
+- If you restrict CORS later, add the Netlify origin in Render → Environment: `CORS_ALLOWED_ORIGINS=https://<your-site>.netlify.app`.
 
 ---
 
@@ -240,8 +254,8 @@ flutter analyze
 # 5. Run unit and widget tests
 flutter test
 
-# 6. Build production web bundle
-flutter build web --release --dart-define=API_BASE_URL=http://localhost:8080/api/v1
+# 6. Build production web bundle (Render backend is the default URL)
+flutter build web --release
 ```
 
 ### Test Coverage

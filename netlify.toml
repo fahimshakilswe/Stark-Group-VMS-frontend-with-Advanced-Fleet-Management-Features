@@ -1,5 +1,14 @@
 [build]
+  # Runs the Linux shell script that ensures Flutter is available and builds the
+  # Flutter Web bundle with the Render backend API URL injected at compile time.
+  command = "bash scripts/netlify_build.sh"
   publish = "build/web"
+
+[build.environment]
+  # Flutter SDK version used by the Netlify build image.
+  FLUTTER_VERSION = "3.47.9"
+  # Deployed Assignment 2 Spring Boot backend on Render.
+  API_BASE_URL = "https://stark-group-vms-backend-with-advanced.onrender.com/api/v1"
 
 # SPA fallback for Flutter Web / GoRouter path routes on direct URL refresh
 [[redirects]]
@@ -23,8 +32,18 @@
   [headers.values]
     Cache-Control = "no-cache, no-store, must-revalidate"
 
-# Cache static CanvasKit assets
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+
+# Cache static CanvasKit and Flutter asset files
 [[headers]]
   for = "/canvaskit/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/assets/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
