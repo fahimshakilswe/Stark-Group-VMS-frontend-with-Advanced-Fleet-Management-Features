@@ -54,7 +54,8 @@ class _VehicleEditScreenState extends ConsumerState<VehicleEditScreen> {
 
     if (success && mounted) {
       AppToast.showSuccess(context, 'Vehicle updated successfully!');
-      context.go(AppRoutes.vehicles);
+      context.pop();
+      //context.go(AppRoutes.vehicles);
     }
   }
 
@@ -88,7 +89,8 @@ class _VehicleEditScreenState extends ConsumerState<VehicleEditScreen> {
                 breadcrumbs: [
                   BreadcrumbItem(
                     label: 'Vehicles',
-                    onTap: () => context.go(AppRoutes.vehicles),
+                    onTap: () =>// context.go(AppRoutes.vehicles),
+                    context.pop(),
                   ),
                   BreadcrumbItem(label: vehicleNumber ?? 'Edit Vehicle'),
                 ],
@@ -123,7 +125,8 @@ class _VehicleEditScreenState extends ConsumerState<VehicleEditScreen> {
                       status: VehicleStatus.AVAILABLE.name,
                     ),
                     onSubmit: (_) {},
-                    onCancel: () => context.go(AppRoutes.vehicles),
+                    onCancel: () => //context.go(AppRoutes.vehicles),
+                    context.pop(),
                   ),
                 )
               // Error loading vehicle
@@ -143,7 +146,8 @@ class _VehicleEditScreenState extends ConsumerState<VehicleEditScreen> {
                   errorMessage: formState.errorMessage,
                   vehicleNumberError: formState.vehicleNumberError,
                   onSubmit: _handleSubmit,
-                  onCancel: () => context.go(AppRoutes.vehicles),
+                  onCancel: () => //context.go(AppRoutes.vehicles),
+                  context.pop(),
                 ),
                 const SizedBox(height: 20),
                 VehicleDriverAssignmentSection(
